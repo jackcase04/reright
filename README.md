@@ -13,8 +13,15 @@ It goes without saying, but you need to be working on Windows for this project, 
     - Download the Developer Pack from here:
     - https://dotnet.microsoft.com/en-us/download/dotnet-framework/net48
 
+## Project structure
+
+- `src/ReRight.Core` - CUI formatting logic
+- `src/ReRight.UI` - WinForms logic
+
 ## Running the application locally
 
 Run `dotnet restore` to download the dependencies of the project
 
-`dotnet run` to run
+`dotnet build` to build
+
+`dotnet run --project src/ReRight.UI` from root to run
