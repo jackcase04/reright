@@ -1,6 +1,6 @@
 using Word = Microsoft.Office.Interop.Word;
 
-namespace ReRight.Core
+namespace ReRight.Core.Formatters
 {
     public class WordCuiFormatter
     {

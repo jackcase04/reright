@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 using System.Windows.Forms;
-using ReRight.Core;
+using ReRight.Core.Formatters;
 
 public class MainForm : Form
 {
