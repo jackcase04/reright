@@ -1,4 +1,4 @@
-# CUIAFT (Controlled Unclassified Information Automatic Formatting Tool)
+# ReRight (Controlled Unclassified Information Automatic Formatting Tool)
 
 ## Prerequisites
 
