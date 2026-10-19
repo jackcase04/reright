@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ReRight.Core/ReRight.Core.csproj" />
+    <Project Path="src/ReRight.UI/ReRight.UI.csproj" />
+  </Folder>
+</Solution>

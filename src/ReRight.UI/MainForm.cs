@@ -1,11 +1,11 @@
 using System;
 using System.IO;
 using System.Windows.Forms;
-using Word = Microsoft.Office.Interop.Word;
+using ReRight.Core.Formatters;
 
 public class MainForm : Form
 {
-    private Word.Document document;
+    private readonly WordCuiFormatter formatter = new WordCuiFormatter();
 
     public MainForm()
     {
@@ -43,21 +43,11 @@ public class MainForm : Form
 
     private void OpenWordDocument(object sender, EventArgs e)
     {
-        var wordApp = new Word.Application();
-        wordApp.Visible = true;
-
-        document = wordApp.Documents.Open(Path.Combine(Directory.GetCurrentDirectory(), "testdocs/Test document.docx"));
-
-        // This is just for now so that you can see the document being edited when you press the button
-        Word.HeaderFooter header = document.Sections[1].Headers[Word.WdHeaderFooterIndex.wdHeaderFooterPrimary];
-        header.Range.Text = "";
+        formatter.OpenDocument(Path.Combine(Directory.GetCurrentDirectory(), "testdocs/Test document.docx"));
     }
 
     private void AddHeader(object sender, EventArgs e)
     {
-        Word.HeaderFooter header = document.Sections[1].Headers[Word.WdHeaderFooterIndex.wdHeaderFooterPrimary];
-        header.Range.Text = "CUI";
-
-        document.Save();
+        formatter.AddHeader();
     }
 }
