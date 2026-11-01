@@ -1,9 +1,7 @@
-﻿using System;
-using System.Runtime.InteropServices;
-
+﻿using System.Runtime.InteropServices;
 using WordInterop = Microsoft.Office.Interop.Word;
 
-namespace ReRight.Core.Formatters
+namespace ReRight.Core.Services
 {
     public class OfficeSelector
     {
@@ -21,14 +19,11 @@ namespace ReRight.Core.Formatters
             {
                 word = (WordInterop.Application)Marshal.GetActiveObject("Word.Application");
             }
-            catch (COMException ce)
+            catch (COMException)
             {
-
-                    Console.WriteLine("Attach failed: 0x{0:X8} - {1}", ce.HResult, ce.Message);
-
                     //No attachable Word instance found. Attempt to open Word.
                     word = new WordInterop.Application();
-                    //word.Visible = true; For testing only. Visibility should be set to true when specific document chosen.
+                    //word.Visible = true; //For testing only. Visibility should be set to true when specific document chosen.
             }
 
             return word;
