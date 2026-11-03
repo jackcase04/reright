@@ -20,7 +20,7 @@ public class MainForm : Form
     private Button CreateConnectButton()
     {
         Button button = new Button();
-        button.Text = "Connect to Test Doc";
+        button.Text = "Open Document";
         button.Width = 120;
         button.Left = 30;
         button.Top = 50;
@@ -43,7 +43,16 @@ public class MainForm : Form
 
     private void OpenWordDocument(object sender, EventArgs e)
     {
-        formatter.OpenDocument(Path.Combine(Directory.GetCurrentDirectory(), "testdocs/Test document.docx"));
+        //Old test document opening method
+        // formatter.OpenDocument(Path.Combine(Directory.GetCurrentDirectory(), "testdocs/Test document.docx"));
+
+        //New system for opening word document from file browser
+        OpenFileDialog openFileDialog = new OpenFileDialog();
+        openFileDialog.Filter = "Word Documents (*.docx)|*.docx";
+        if (openFileDialog.ShowDialog() == DialogResult.OK)
+        {
+            formatter.OpenDocument(openFileDialog.FileName);
+        }
     }
 
     private void AddHeader(object sender, EventArgs e)
