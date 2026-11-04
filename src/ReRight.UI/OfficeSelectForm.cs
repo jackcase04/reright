@@ -53,7 +53,7 @@ namespace ReRight.UI
             //Word GroupBox
             Dictionary<string, int> word_color = new Dictionary<string, int>();
             word_color["red"] = 74; word_color["green"] = 129; word_color["blue"] = 205; 
-            grid.Controls.Add(AppGroupBox("Word", WordConnectBtn_Clicked, word_color), 0, AppRow);
+            grid.Controls.Add(AppGroupBox("Word", WordConnectBtn_Clicked, word_color), 1, AppRow);
             //Excel, ppt, outlook next.
 
             grid.Controls.Add(QuitBtn(), 1, FooterRow); 
