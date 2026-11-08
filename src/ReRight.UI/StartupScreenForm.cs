@@ -1,10 +1,17 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement;
 
 namespace ReRight.UI
 {
     public class StartupScreenForm : Form
     {
+
+        System.Windows.Forms.ProgressBar startupProgressBar = new System.Windows.Forms.ProgressBar();
+        PictureBox logoImage = new PictureBox();
+
         public StartupScreenForm()
         {
             Text = "ReRight | Loading...";
@@ -19,29 +26,73 @@ namespace ReRight.UI
             ControlBox = false;
             FormBorderStyle = FormBorderStyle.None;
 
-            //Logo
-            PictureBox pb = new PictureBox();
-
-            pb.Image = Resources.ReRight_logo_1;
-            pb.SizeMode = PictureBoxSizeMode.AutoSize;
-            this.Controls.Add(pb);
-            //Center logo on form
-            pb.Location = new System.Drawing.Point(
-                (this.ClientSize.Width - pb.Width) / 2,
-                (this.ClientSize.Height - pb.Height) / 2
+            // Logo
+            logoImage.Image = Resources.ReRight_logo_1;
+            logoImage.SizeMode = PictureBoxSizeMode.AutoSize;
+            // Center logo on form
+            logoImage.Location = new System.Drawing.Point(
+                (this.ClientSize.Width - logoImage.Width) / 2,
+                (this.ClientSize.Height - logoImage.Height) / 2
             );
 
+            this.Controls.Add(logoImage);
+
+            // Create and Display Progress Bar
+            startupProgressBar.Size = new System.Drawing.Size(250, 25);
+            startupProgressBar.Location = new System.Drawing.Point(
+                (this.ClientSize.Width - startupProgressBar.Width) / 2,
+                115
+                );
 
 
-            /*
-             * Todo 
-             * Progress bar funtion runs, await completion
-             * Move to next screen (OfficeSelectForm())
-             * Hide this screen
-             */
+            this.Controls.Add(startupProgressBar);
 
+            this.Load += StartupScreenForm_Load; // Loads loader that loads run progress bar function because async
 
 
         }
+
+        // Since class constructor is non async we need to create an async loader to await the progress bar completion and then transition to next screen
+        private async void StartupScreenForm_Load(object sender, EventArgs e)
+        {
+            await RunProgressBar(2000);
+            this.Close();
+
+        }
+
+        private async Task RunProgressBar(int time_ms)
+        {
+            startupProgressBar.Minimum = 0;
+            startupProgressBar.Maximum = 100;
+            startupProgressBar.Value = 0;
+            startupProgressBar.Step = 20; // 5 steps to get to 100
+
+            int delay_per_step = (int)(time_ms / 5); 
+
+            // run delay per step 5 times to get to 100
+            for(int i = 0; i < 5; i++)
+            {
+                // this if else chain changes the delay of each step for cool effect. Can be removed if deemed stupid
+                if (i == 0 || i == 1)
+                {
+                    await Task.Delay(delay_per_step * 2);
+                }
+                else if (i == 2 || i == 3)
+                {
+                    await Task.Delay(delay_per_step / 2);
+                }
+                else
+                {
+                    await Task.Delay(delay_per_step);
+                }
+
+                startupProgressBar.PerformStep();
+            }
+
+            // one final transition for the sake of looks
+            await Task.Delay(200);
+        }
+
     }
+
 }
