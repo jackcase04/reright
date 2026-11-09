@@ -142,6 +142,11 @@ namespace ReRight.UI
             try
             {
                 word = selector.ConnectToWord();
+                word.Visible = true;
+                // Open main form screen
+                Form form1 = new MainForm();
+                form1.Show();
+                this.Hide();
             }
             catch (Exception ex)
             {
