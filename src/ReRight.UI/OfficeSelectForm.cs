@@ -144,7 +144,7 @@ namespace ReRight.UI
                 word = selector.ConnectToWord();
                 word.Visible = true;
                 // Open main form screen
-                Form form1 = new MainForm();
+                Form form1 = new DocSelectForm();
                 form1.Show();
                 this.Hide();
             }

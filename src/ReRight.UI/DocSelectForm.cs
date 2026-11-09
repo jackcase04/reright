@@ -4,11 +4,11 @@ using System.IO;
 using System.Windows.Forms;
 using ReRight.Core.Formatters;
 
-public class MainForm : Form
+public class DocSelectForm : Form
 {
     private readonly WordCuiFormatter formatter = new WordCuiFormatter();
 
-    public MainForm()
+    public DocSelectForm()
     {
         Text = "Word Connector";
         Width = 300;
