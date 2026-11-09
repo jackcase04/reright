@@ -5,6 +5,7 @@ class Program
 {
     static void Main()
     {
+        Application.Run(new StartupScreenForm());
         Application.Run(new OfficeSelectForm());
     }
 }
