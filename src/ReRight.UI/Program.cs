@@ -1,9 +1,10 @@
+using ReRight.UI;
 using System.Windows.Forms;
 
 class Program
 {
     static void Main()
     {
-        Application.Run(new MainForm());
+        Application.Run(new OfficeSelectForm());
     }
 }
