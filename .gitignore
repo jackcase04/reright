@@ -9,3 +9,6 @@ obj/
 
 *.nupkg
 **/packages/*
+
+testdocs/*
+/testdocs/Test document.docx
