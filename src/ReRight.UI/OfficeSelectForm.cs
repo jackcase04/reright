@@ -56,7 +56,10 @@ namespace ReRight.UI
             grid.Controls.Add(AppGroupBox("Word", WordConnectBtn_Clicked, word_color), 1, AppRow);
             //Excel, ppt, outlook next.
 
-            grid.Controls.Add(QuitBtn(), 1, FooterRow); 
+            grid.Controls.Add(QuitBtn(), 1, FooterRow);
+
+            //TEMPORARY: Button to see formatting for testing. Remove later.
+            grid.Controls.Add(FormattingInfoBtn(), 1, FooterRow);
 
             Controls.Add(grid);
 
@@ -136,6 +139,24 @@ namespace ReRight.UI
             return button;
         }
 
+        //TEMPORARY: Button to see formatting for testing. Remove later.
+        private Button FormattingInfoBtn()
+        {
+            Button button = new Button();
+            button.Text = "Formatting Info";
+            button.Width = BtnWidth;
+            button.Height = BtnHeight;
+            button.Anchor = AnchorStyles.Bottom;
+            button.Margin = new Padding(Spacing);
+            button.Click += (sender, e) =>
+            {
+                FormattingInfo form = new FormattingInfo();
+                form.ShowDialog();
+            };
+
+            return button;
+        }
+
         //Event Handlers
         private void WordConnectBtn_Clicked(object sender, EventArgs e)
         {
@@ -175,7 +196,6 @@ namespace ReRight.UI
 
             lastState = WindowState;
         }
-
 
     }
 }

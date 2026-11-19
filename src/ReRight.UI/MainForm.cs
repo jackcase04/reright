@@ -1,7 +1,10 @@
 using System;
+using System.Drawing.Text;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Windows.Forms;
 using ReRight.Core.Formatters;
+using ReRight.UI;
 
 public class MainForm : Form
 {
@@ -15,6 +18,7 @@ public class MainForm : Form
 
         Controls.Add(CreateConnectButton());
         Controls.Add(CreateAddHeaderButton());
+        Controls.Add(FormattingInfo());
     }
 
     private Button CreateConnectButton()
@@ -41,6 +45,17 @@ public class MainForm : Form
         return button;
     }
 
+    private Button FormattingInfo()
+    {
+        Button button = new Button();
+        button.Text = "Formatting Info";
+        button.Width = 120;
+        button.Left = 90;
+        button.Top = 90;
+        button.Click += FormattingInfo;
+        return button;
+    }
+
     private void OpenWordDocument(object sender, EventArgs e)
     {
         formatter.OpenDocument(Path.Combine(Directory.GetCurrentDirectory(), "testdocs/Test document.docx"));
@@ -49,5 +64,11 @@ public class MainForm : Form
     private void AddHeader(object sender, EventArgs e)
     {
         formatter.AddHeader();
+    }
+
+    private void FormattingInfo(object sender, EventArgs e)
+    {
+        FormattingInfo form = new FormattingInfo();
+        form.Show();
     }
 }
