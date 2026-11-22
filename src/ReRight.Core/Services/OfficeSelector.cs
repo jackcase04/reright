@@ -1,4 +1,5 @@
-﻿using System.Runtime.InteropServices;
+﻿using System;
+using System.Runtime.InteropServices;
 using WordInterop = Microsoft.Office.Interop.Word;
 
 namespace ReRight.Core.Services
@@ -19,11 +20,12 @@ namespace ReRight.Core.Services
             {
                 word = (WordInterop.Application)Marshal.GetActiveObject("Word.Application");
             }
-            catch (COMException)
+            catch (COMException ce)
             {
                     //No attachable Word instance found. Attempt to open Word.
                     word = new WordInterop.Application();
-                    //word.Visible = true; //For testing only. Visibility should be set to true when specific document chosen.
+                    word.Visible = true; //For testing only. Visibility should be set to true when specific document chosen.
+                    Console.WriteLine("Error connecting: ", ce); 
             }
 
             return word;
