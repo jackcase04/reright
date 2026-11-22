@@ -23,8 +23,12 @@ namespace ReRight.UI
             var skin = MaterialSkinManager.Instance;
             skin.AddFormToManage(form);
             skin.Theme = MaterialSkinManager.Themes.LIGHT;
-            skin.ColorScheme = new ColorScheme(Primary.Blue600, Primary.Blue700,
-                Primary.Blue200, Accent.LightBlue200, TextShade.WHITE);
+            skin.ColorScheme = new ColorScheme(
+                (Primary)0x0F084B, //Primary - Midnight Violet
+                (Primary)0x0D0221, //Dark primary - Deep Twilight
+                (Primary)0xC2E7D9, //Light primary - Frozen Water
+                (Accent)0x26408B, //Accent - French Blue
+                TextShade.WHITE);
         }
 
         public static TableLayoutPanel Grid(int col, int row)
@@ -86,6 +90,7 @@ namespace ReRight.UI
             MaterialButton btn = new MaterialButton();
             btn.Text = "Connect";
             btn.AutoSize = false; // Otherwise it ignores Width/Height
+            btn.UseAccentColor = true;
             btn.Size = new Size(BtnWidth, 36);
             btn.Left = (card.Width - btn.Width) / 2;
             btn.Top = (card.Height - btn.Height) / 2 + 20;
@@ -102,7 +107,7 @@ namespace ReRight.UI
             btn.Text = text;
             btn.Type = MaterialButton.MaterialButtonType.Contained;
             btn.HighEmphasis = true;
-            btn.UseAccentColor = false;
+            btn.UseAccentColor = true;
             btn.AutoSize = false;
             btn.Size = new Size(BtnWidth, BtnHeight);
             btn.Margin = new Padding(Spacing);
