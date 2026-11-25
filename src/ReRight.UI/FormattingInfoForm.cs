@@ -17,7 +17,7 @@ namespace ReRight.UI
             // TODO -> US4
 
 
-            formattingInfo.Acronym = "TESTACRONYM"; // Fpr Testing purposes
+            formattingInfo.Acronym = "TESTACRONYM"; // For Testing purposes
             // LoadTemplateButton
             loadTemplateButton.Text = "Load Template";
             loadTemplateButton.Click += loadTemplateButton_Clicked;
@@ -39,6 +39,7 @@ namespace ReRight.UI
                 try
                 {
                     json.LoadFromPath(openFileDialog.FileName);
+                    this.formattingInfo = json.Get();
                 }
                 catch(JsonException ex)
                 {
@@ -51,7 +52,6 @@ namespace ReRight.UI
                         MessageBoxIcon.Error
                     );
                 }
-                this.formattingInfo = json.Get(); // update this forms formattingInfo attribute
 
             }
             // Perform Screen update, or close screen and open identical one with new formattingInfo, not sure what to do
