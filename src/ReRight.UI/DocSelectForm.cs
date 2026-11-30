@@ -21,7 +21,6 @@ public class DocSelectForm : Form
 
         Controls.Add(CreateConnectButton());
         Controls.Add(CreateAddHeaderButton());
-        Controls.Add(FormattingButton());
     }
 
     private Button CreateConnectButton()
@@ -59,6 +58,11 @@ public class DocSelectForm : Form
         if (openFileDialog.ShowDialog() == DialogResult.OK)
         {
             formatter.OpenDocument(openFileDialog.FileName);
+
+            //automatically open formatting form
+            Form formattingForm = new FormattingInfo();
+            formattingForm.Show();
+            //this.Hide();
         }
     }
 
@@ -70,23 +74,5 @@ public class DocSelectForm : Form
     private void DocSelectForm_FormClosed(object sender, FormClosedEventArgs e)
     {
         Application.Exit();
-    }
-
-    private Button FormattingButton()
-    {
-        Button button = new Button();
-        button.Text = "Format Document";
-        button.Width = 120;
-        button.Left = 75;
-        button.Top = 75;
-        button.Click += FormattingButton_Clicked;
-
-        return button;
-    }
-
-    private void FormattingButton_Clicked(object sender, EventArgs e)
-    {
-        Form formattingForm = new FormattingInfo();
-        formattingForm.Show();
     }
 }
