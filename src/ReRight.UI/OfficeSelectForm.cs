@@ -39,6 +39,7 @@ namespace ReRight.UI
             //Screen dimension controls
             WindowState = FormWindowState.Maximized; //Application defaults to full screen.
             Resize += Form_RestoreDown; //Flexible resizing on restore down.
+            FormClosed += OfficeSelectForm_FormClosed;
 
             TableLayoutPanel grid = CreateGrid(GridCols, GridRows);
             grid.Padding = new Padding(PagePadding);
@@ -57,9 +58,6 @@ namespace ReRight.UI
             //Excel, ppt, outlook next.
 
             grid.Controls.Add(QuitBtn(), 1, FooterRow);
-
-            //TEMPORARY: Button to see formatting for testing. Remove later.
-            grid.Controls.Add(FormattingInfoBtn(), 1, FooterRow);
 
             Controls.Add(grid);
 
@@ -139,30 +137,17 @@ namespace ReRight.UI
             return button;
         }
 
-        //TEMPORARY: Button to see formatting for testing. Remove later.
-        private Button FormattingInfoBtn()
-        {
-            Button button = new Button();
-            button.Text = "Formatting Info";
-            button.Width = BtnWidth;
-            button.Height = BtnHeight;
-            button.Anchor = AnchorStyles.Bottom;
-            button.Margin = new Padding(Spacing);
-            button.Click += (sender, e) =>
-            {
-                FormattingInfo form = new FormattingInfo();
-                form.ShowDialog();
-            };
-
-            return button;
-        }
-
         //Event Handlers
         private void WordConnectBtn_Clicked(object sender, EventArgs e)
         {
             try
             {
                 word = selector.ConnectToWord();
+                word.Visible = true;
+                // Open main form screen
+                Form form1 = new DocSelectForm(word);
+                form1.Show();
+                this.Hide();
             }
             catch (Exception ex)
             {
@@ -171,6 +156,11 @@ namespace ReRight.UI
         }
 
         private void QuitBtn_Clicked(object sender, EventArgs e)
+        {
+            Application.Exit();
+        }
+
+        private void OfficeSelectForm_FormClosed(object sender, FormClosedEventArgs e)
         {
             Application.Exit();
         }
