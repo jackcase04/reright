@@ -1,18 +1,21 @@
 // change the name on this it's not accurate broski
 using System;
-using System.IO;
 using System.Windows.Forms;
 using ReRight.Core.Formatters;
+using WordInterop = Microsoft.Office.Interop.Word;
 
 public class DocSelectForm : Form
 {
-    private readonly WordCuiFormatter formatter = new WordCuiFormatter();
+    private readonly WordCuiFormatter formatter;
 
-    public DocSelectForm()
+    public DocSelectForm(WordInterop.Application word)
     {
+        formatter = new WordCuiFormatter(word);
+
         Text = "Word Connector";
         Width = 300;
         Height = 150;
+        FormClosed += DocSelectForm_FormClosed;
 
         Controls.Add(CreateConnectButton());
         Controls.Add(CreateAddHeaderButton());
@@ -59,5 +62,10 @@ public class DocSelectForm : Form
     private void AddHeader(object sender, EventArgs e)
     {
         formatter.AddHeader();
+    }
+
+    private void DocSelectForm_FormClosed(object sender, FormClosedEventArgs e)
+    {
+        Application.Exit();
     }
 }

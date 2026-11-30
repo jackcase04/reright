@@ -39,6 +39,7 @@ namespace ReRight.UI
             //Screen dimension controls
             WindowState = FormWindowState.Maximized; //Application defaults to full screen.
             Resize += Form_RestoreDown; //Flexible resizing on restore down.
+            FormClosed += OfficeSelectForm_FormClosed;
 
             TableLayoutPanel grid = CreateGrid(GridCols, GridRows);
             grid.Padding = new Padding(PagePadding);
@@ -144,7 +145,7 @@ namespace ReRight.UI
                 word = selector.ConnectToWord();
                 word.Visible = true;
                 // Open main form screen
-                Form form1 = new DocSelectForm();
+                Form form1 = new DocSelectForm(word);
                 form1.Show();
                 this.Hide();
             }
@@ -155,6 +156,11 @@ namespace ReRight.UI
         }
 
         private void QuitBtn_Clicked(object sender, EventArgs e)
+        {
+            Application.Exit();
+        }
+
+        private void OfficeSelectForm_FormClosed(object sender, FormClosedEventArgs e)
         {
             Application.Exit();
         }
