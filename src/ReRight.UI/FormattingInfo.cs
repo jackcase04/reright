@@ -10,6 +10,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using SavedFormattingInformation = ReRight.Core.Models.FormattingInfo; //in case naming conflict (may need to change file name)
 
 namespace ReRight.UI
 {
@@ -23,6 +24,17 @@ namespace ReRight.UI
         //Keeps track of required information
         private List<Control> reqInfo = new List<Control>();
         private List<Control> sectionReqInfo = new List<Control>();
+
+        //Hold inputted information
+        private List<TextBox> officeText = new List<TextBox>();
+        private List<ComboBox> categoryBox = new List<ComboBox>();
+        private ComboBox limitedCategoryBox;
+        private List<TextBox> authorizedText = new List<TextBox>();
+        private List<ComboBox> countryBox = new List<ComboBox>();
+        private ComboBox statementComboBox;
+        private TextBox reasonText;
+        private DateTimePicker determinationDate;
+        private TextBox controllingText;
 
         //Constructor
         public FormattingInfo()
@@ -54,7 +66,7 @@ namespace ReRight.UI
             flowLayoutPanel2.Controls.SetChildIndex(portionMarkingPanel, 0);
 
             sectionFlowPanel = new FlowLayoutPanel();
-            sectionFlowPanel.AutoSize = false;       
+            sectionFlowPanel.AutoSize = false;
             sectionFlowPanel.FlowDirection = FlowDirection.TopDown;
             sectionFlowPanel.AutoScroll = true;
             sectionFlowPanel.WrapContents = false;
@@ -81,6 +93,15 @@ namespace ReRight.UI
 
             activeButton = "Limited";
 
+            //Clear previous storage
+            limitedCategoryBox = null;
+            authorizedText.Clear();
+            countryBox.Clear();
+            statementComboBox = null;
+            reasonText = null;
+            determinationDate = null;
+            controllingText = null;
+
             sectionFlowPanel.Controls.Clear();
             sectionReqInfo.Clear();
 
@@ -90,6 +111,9 @@ namespace ReRight.UI
 
             ComboBox categoryBox = new ComboBox();
             categoryBox.DataSource = Enum.GetValues(typeof(LimitedDissemCategory));
+
+            limitedCategoryBox = categoryBox;
+
             sectionReqInfo.Add(categoryBox);
 
             //Set no selection default
@@ -117,7 +141,7 @@ namespace ReRight.UI
         }
 
         private void CategoryBox_SelectedIndexChanged(object sender, EventArgs e)
-        { 
+        {
             //Useful when multiple ComboBoxes use the same event handler, allows you to access a ComboBox without needing to write new event
             ComboBox categoryBox = (ComboBox)sender;
 
@@ -126,6 +150,8 @@ namespace ReRight.UI
 
             //Removes only necessary information
             sectionReqInfo.RemoveAll(info => detailsPanel.Contains(info));
+            authorizedText.RemoveAll(info => detailsPanel.Contains(info));
+            countryBox.RemoveAll(info => detailsPanel.Contains(info));
             detailsPanel.Controls.Clear();
 
             LimitedDissemCategory selectedCategory = (LimitedDissemCategory)categoryBox.SelectedItem;
@@ -162,6 +188,8 @@ namespace ReRight.UI
                         //newTextBox.Text = "Enter Office Name Here";
                         newTextBox.Width = 200;
 
+                        authorizedText.Add(newTextBox);
+
                         sectionReqInfo.Add(newTextBox);
 
                         newTextBox.TextChanged += (s2, args2) =>
@@ -175,6 +203,7 @@ namespace ReRight.UI
 
                         xButton.Click += (s2, args2) =>
                         {
+                            authorizedText.Remove(newTextBox);
                             sectionReqInfo.Remove(newTextBox);
 
                             detailsPanel.Controls.Remove(namePanel);
@@ -187,7 +216,7 @@ namespace ReRight.UI
                         namePanel.Controls.Add(newTextBox);
                         namePanel.Controls.Add(xButton);
 
-                        detailsPanel.Controls.Add(namePanel);                    
+                        detailsPanel.Controls.Add(namePanel);
 
                         //Places Name information directly below Authorized
                         detailsPanel.Controls.SetChildIndex(namePanel, detailsPanel.Controls.GetChildIndex(newButton) + 1);
@@ -227,6 +256,8 @@ namespace ReRight.UI
                         ComboBox newComboBox = new ComboBox();
                         newComboBox.DataSource = Enum.GetValues(typeof(CountryCode));
 
+                        countryBox.Add(newComboBox);
+
                         sectionReqInfo.Add(newComboBox);
 
                         newComboBox.SelectedIndexChanged += (s2, args2) =>
@@ -239,6 +270,7 @@ namespace ReRight.UI
 
                         ridButton.Click += (s2, args2) =>
                         {
+                            countryBox.Remove(newComboBox);
                             sectionReqInfo.Remove(newComboBox);
 
                             detailsPanel.Controls.Remove(countryPanel);
@@ -300,6 +332,15 @@ namespace ReRight.UI
 
             activeButton = "Distribution";
 
+            //Clear previous storage
+            limitedCategoryBox = null;
+            authorizedText.Clear();
+            countryBox.Clear();
+            statementComboBox = null;
+            reasonText = null;
+            determinationDate = null;
+            controllingText = null;
+
             sectionFlowPanel.Controls.Clear();
             sectionReqInfo.Clear();
 
@@ -309,6 +350,8 @@ namespace ReRight.UI
 
             ComboBox statementBox = new ComboBox();
             statementBox.DataSource = Enum.GetValues(typeof(DistributionStatementType));
+
+            statementComboBox = statementBox;
 
             sectionReqInfo.Add(statementBox);
 
@@ -330,7 +373,7 @@ namespace ReRight.UI
 
             UpdatePreviewChanges();
         }
-      
+
         //Handles fullscreening, keeps info in the middle
         private void FormattingInfo_Resize(object sender, EventArgs e)
         {
@@ -351,6 +394,10 @@ namespace ReRight.UI
 
         private void StatementBox_SelectedIndexChanged(object sender, EventArgs e)
         {
+            reasonText = null;
+            determinationDate = null;
+            controllingText = null;
+
             //Removes only necessary information
             sectionReqInfo.RemoveAll(info => statementDetailsPanel.Contains(info));
             statementDetailsPanel.Controls.Clear();
@@ -366,7 +413,7 @@ namespace ReRight.UI
                 case DistributionStatementType.C:
                 case DistributionStatementType.D:
                 case DistributionStatementType.E:
-                    
+
                     Label nameLabel = new Label();
                     nameLabel.Text = "Reason";
                     nameLabel.AutoSize = true;
@@ -374,6 +421,8 @@ namespace ReRight.UI
                     TextBox nameBox = new TextBox();
                     //nameBox.Text = "Enter Reason Here";
                     nameBox.Width = 200;
+
+                    reasonText = nameBox;
 
                     sectionReqInfo.Add(nameBox);
 
@@ -388,12 +437,14 @@ namespace ReRight.UI
                     Label dateLabel = new Label();
                     dateLabel.Text = "Date of Determination";
                     dateLabel.AutoSize = true;
-                    
+
                     DateTimePicker datePicker = new DateTimePicker();
                     datePicker.Format = DateTimePickerFormat.Custom;
                     datePicker.CustomFormat = "MM/dd/yyyy";
                     datePicker.Width = 200;
                     datePicker.Height = 30;
+
+                    determinationDate = datePicker;
 
                     statementDetailsPanel.Controls.Add(dateLabel);
                     statementDetailsPanel.Controls.Add(datePicker);
@@ -405,6 +456,8 @@ namespace ReRight.UI
                     TextBox controllingBox = new TextBox();
                     //controllingBox.Text = "Enter Controlling DoD Office Here";
                     controllingBox.Width = 200;
+
+                    controllingText = controllingBox;
 
                     sectionReqInfo.Add(controllingBox);
 
@@ -429,6 +482,8 @@ namespace ReRight.UI
                     fDatePicker.Width = 200;
                     fDatePicker.Height = 30;
 
+                    determinationDate = fDatePicker;
+
                     statementDetailsPanel.Controls.Add(fDateLabel);
                     statementDetailsPanel.Controls.Add(fDatePicker);
 
@@ -437,6 +492,8 @@ namespace ReRight.UI
                     fOfficeLabel.AutoSize = true;
 
                     TextBox fOfficeBox = new TextBox();
+
+                    controllingText = fOfficeBox;
 
                     sectionReqInfo.Add(fOfficeBox);
 
@@ -471,7 +528,9 @@ namespace ReRight.UI
             TextBox nameBox = new TextBox();
             nameBox.Width = 200;
             nameBox.Margin = new Padding(5);
-           //nameBox.Text = "Enter Office Name";
+            //nameBox.Text = "Enter Office Name";
+
+            officeText.Add(nameBox);
 
             reqInfo.Add(nameBox);
 
@@ -486,6 +545,7 @@ namespace ReRight.UI
 
             ridButton.Click += (s2, args2) =>
             {
+                officeText.Remove(nameBox);
                 reqInfo.Remove(nameBox);
 
                 flowLayoutPanel3.Controls.Remove(namePanel);
@@ -518,14 +578,17 @@ namespace ReRight.UI
             catLabel.AutoSize = true;
             catLabel.Margin = new Padding(5);
 
-            TextBox catBox = new TextBox();
+            ComboBox catBox = new ComboBox();
             catBox.Width = 200;
             catBox.Margin = new Padding(5);
-            //catBox.Text = "Enter Category Here";
+            catBox.DataSource = Enum.GetValues(typeof(CuiCategory));
+            catBox.SelectedIndex = -1;
+
+            categoryBox.Add(catBox);
 
             reqInfo.Add(catBox);
 
-            catBox.TextChanged += (s, args) =>
+            catBox.SelectedIndexChanged += (s, args) =>
             {
                 UpdatePreviewChanges();
             };
@@ -536,15 +599,16 @@ namespace ReRight.UI
 
             ridButton.Click += (s2, args2) =>
             {
+                categoryBox.Remove(catBox);
                 reqInfo.Remove(catBox);
 
                 flowLayoutPanel4.Controls.Remove(catPanel);
                 catPanel.Dispose();
 
-                    if (flowLayoutPanel4.Controls.Count == 0)
-                    {
-                        flowLayoutPanel4.Visible = false;
-                    }
+                if (flowLayoutPanel4.Controls.Count == 0)
+                {
+                    flowLayoutPanel4.Visible = false;
+                }
 
                 UpdatePreviewChanges();
             };
@@ -595,7 +659,7 @@ namespace ReRight.UI
         //Enables Preview Changes Button when all fields are filled in
         private void UpdatePreviewChanges()
         {
-            if(CheckReqInfo(reqInfo) && CheckReqInfo(sectionReqInfo))
+            if (CheckReqInfo(reqInfo) && CheckReqInfo(sectionReqInfo))
             {
                 button6.Enabled = true;
                 button6.BackColor = Color.Green;
@@ -606,5 +670,96 @@ namespace ReRight.UI
                 button6.BackColor = Color.Gray;
             }
         }
+
+        //Theoretically, when Preview Changes is picked, let user preview changes
+        private void button6_Click(object sender, EventArgs e)
+        {
+            //PreviewChanges previewChanges = new PreviewChanges();
+            //previewChanges.Show();
+            //this.Hide();
+        }
+
+        //Saves entered information into FormattingInfo to be passed on
+        public SavedFormattingInformation CollectFormattingData()
+        {
+            SavedFormattingInformation data = new SavedFormattingInformation();
+
+            data.Acronym = comboBox1.Text;
+
+            //office names
+            foreach(TextBox box in officeText)
+            {
+                data.OfficeSendingDoc.Add(box.Text.Trim());
+            }
+
+            //cui categories
+            foreach (ComboBox box in categoryBox)
+            {
+                if(box.SelectedIndex != -1)
+                {
+                    data.CuiCategories.Add((CuiCategory)box.SelectedItem);
+                }
+            }
+
+            //limited dissemination info
+            if (activeButton == "Limited")
+            {
+                if (limitedCategoryBox != null && limitedCategoryBox.SelectedIndex != -1)
+                {
+                    data.LimitedDissemCategory = (LimitedDissemCategory)limitedCategoryBox.SelectedItem;
+
+                    if (data.LimitedDissemCategory == LimitedDissemCategory.DL_ONLY)
+                    {
+                        data.OrganizationsAuthorized = new List<string>(); //check if ok
+
+                        foreach (TextBox box in authorizedText)
+                        {
+                            data.OrganizationsAuthorized.Add(box.Text.Trim());
+                        }
+                    }
+
+                    if (data.LimitedDissemCategory == LimitedDissemCategory.REL_TO)
+                    {
+                        data.CountryCodes = new List<CountryCode>();
+
+                        foreach (ComboBox box in countryBox)
+                        {
+                            if (box.SelectedIndex != -1)
+                            {
+                                data.CountryCodes.Add((CountryCode)box.SelectedItem);
+                            }
+                        }
+                    }
+                }
+            }
+
+            //distribution info
+            else if (activeButton == "Distribution")
+            {
+                if (statementComboBox != null && statementComboBox.SelectedIndex != -1)
+                {
+                    data.DistributionStatementType = (DistributionStatementType)statementComboBox.SelectedItem;
+    
+                    if (reasonText != null)
+                    {
+                        data.DistributionReason = reasonText.Text.Trim();
+                    }
+
+                    if (determinationDate != null)
+                    {
+                        data.DateOfDetermination = determinationDate.Value.Date;
+                    }
+
+                    if (controllingText != null)
+                    {
+                        data.ControllingDoDOffice = controllingText.Text.Trim();
+                    }
+                }
+            }
+
+            return data;
+
+        }
     }
+    
 }
