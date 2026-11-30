@@ -15,7 +15,6 @@ public class DocSelectForm : Form
         Text = "Word Connector";
         Width = 300;
         Height = 150;
-        FormClosed += DocSelectForm_FormClosed;
 
         Controls.Add(CreateConnectButton());
         Controls.Add(CreateAddHeaderButton());
@@ -62,10 +61,5 @@ public class DocSelectForm : Form
     private void AddHeader(object sender, EventArgs e)
     {
         formatter.AddHeader();
-    }
-
-    private void DocSelectForm_FormClosed(object sender, FormClosedEventArgs e)
-    {
-        Application.Exit();
     }
 }
