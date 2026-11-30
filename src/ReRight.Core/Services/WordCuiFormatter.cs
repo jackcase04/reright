@@ -4,14 +4,16 @@ namespace ReRight.Core.Formatters
 {
     public class WordCuiFormatter
     {
-        private Word.Application wordApp;
+        private readonly Word.Application wordApp;
         private Word.Document document;
+
+        public WordCuiFormatter(Word.Application wordApp)
+        {
+            this.wordApp = wordApp;
+        }
 
         public void OpenDocument(string path)
         {
-            wordApp = new Word.Application();
-            wordApp.Visible = true;
-
             document = wordApp.Documents.Open(path);
 
             // This is just for now so that you can see the document being edited when you press the button
