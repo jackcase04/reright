@@ -31,9 +31,9 @@
             this.label1 = new System.Windows.Forms.Label();
             this.label2 = new System.Windows.Forms.Label();
             this.panel4 = new System.Windows.Forms.Panel();
+            this.AddDistributionStatementButton = new System.Windows.Forms.Button();
             this.AddDisseminationButton = new System.Windows.Forms.Button();
             this.label5 = new System.Windows.Forms.Label();
-            this.AddDistributionStatementButton = new System.Windows.Forms.Button();
             this.panel3 = new System.Windows.Forms.Panel();
             this.label4 = new System.Windows.Forms.Label();
             this.AddCategoryButton = new System.Windows.Forms.Button();
@@ -87,6 +87,17 @@
             this.panel4.Size = new System.Drawing.Size(448, 105);
             this.panel4.TabIndex = 5;
             // 
+            // AddDistributionStatementButton
+            // 
+            this.AddDistributionStatementButton.BackColor = System.Drawing.SystemColors.ButtonFace;
+            this.AddDistributionStatementButton.Location = new System.Drawing.Point(254, 49);
+            this.AddDistributionStatementButton.Name = "AddDistributionStatementButton";
+            this.AddDistributionStatementButton.Size = new System.Drawing.Size(173, 23);
+            this.AddDistributionStatementButton.TabIndex = 2;
+            this.AddDistributionStatementButton.Text = "Distribution Statement";
+            this.AddDistributionStatementButton.UseVisualStyleBackColor = false;
+            this.AddDistributionStatementButton.Click += new System.EventHandler(this.AddDistributionStatementButton_Click);
+            // 
             // AddDisseminationButton
             // 
             this.AddDisseminationButton.BackColor = System.Drawing.SystemColors.ButtonFace;
@@ -107,26 +118,15 @@
             this.label5.TabIndex = 0;
             this.label5.Text = "Limited Dissemination or Distribution Statement";
             // 
-            // AddDistributionStatementButton
-            // 
-            this.AddDistributionStatementButton.BackColor = System.Drawing.SystemColors.ButtonFace;
-            this.AddDistributionStatementButton.Location = new System.Drawing.Point(254, 49);
-            this.AddDistributionStatementButton.Name = "AddDistributionStatementButton";
-            this.AddDistributionStatementButton.Size = new System.Drawing.Size(173, 23);
-            this.AddDistributionStatementButton.TabIndex = 2;
-            this.AddDistributionStatementButton.Text = "Distribution Statement";
-            this.AddDistributionStatementButton.UseVisualStyleBackColor = false;
-            this.AddDistributionStatementButton.Click += new System.EventHandler(this.AddDistributionStatementButton_Click);
-            // 
             // panel3
             // 
-            this.panel3.AutoSize = true;
             this.panel3.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.panel3.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.panel3.Controls.Add(this.label4);
+            this.panel3.Controls.Add(this.AddCategoryButton);
             this.panel3.Location = new System.Drawing.Point(3, 123);
             this.panel3.Name = "panel3";
-            this.panel3.Size = new System.Drawing.Size(263, 45);
+            this.panel3.Size = new System.Drawing.Size(480, 45);
             this.panel3.TabIndex = 4;
             // 
             // label4
@@ -181,6 +181,7 @@
             // 
             // CloseButton
             // 
+            this.CloseButton.Anchor = System.Windows.Forms.AnchorStyles.None;
             this.CloseButton.BackColor = System.Drawing.Color.Red;
             this.CloseButton.ForeColor = System.Drawing.SystemColors.ButtonHighlight;
             this.CloseButton.Location = new System.Drawing.Point(377, 544);
@@ -193,6 +194,7 @@
             // 
             // button6
             // 
+            this.button6.Anchor = System.Windows.Forms.AnchorStyles.None;
             this.button6.Enabled = false;
             this.button6.Location = new System.Drawing.Point(607, 544);
             this.button6.Name = "button6";
@@ -239,6 +241,7 @@
             this.comboBox1.Name = "comboBox1";
             this.comboBox1.Size = new System.Drawing.Size(121, 26);
             this.comboBox1.TabIndex = 9;
+            this.comboBox1.Text = "Select One";
             // 
             // flowLayoutPanel3
             // 
