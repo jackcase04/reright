@@ -140,7 +140,7 @@ namespace ReRight.UI
                 word = selector.ConnectToWord();
                 word.Visible = true;
                 // Open main form screen
-                navigator.NavigateTo(new DocSelectForm(word));
+                navigator.NavigateTo(new DocSelectForm(navigator, word));
             }
             catch (Exception ex)
             {

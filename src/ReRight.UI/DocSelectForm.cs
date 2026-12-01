@@ -9,15 +9,16 @@ using ReRight.UI;
 public class DocSelectForm : Form
 {
     private readonly WordCuiFormatter formatter;
+    private readonly INavigator navigator;
 
-    public DocSelectForm(WordInterop.Application word)
+    public DocSelectForm(INavigator navigator, WordInterop.Application word)
     {
+        this.navigator = navigator;
         formatter = new WordCuiFormatter(word);
 
         Text = "Word Connector";
         Width = 300;
         Height = 150;
-        FormClosed += DocSelectForm_FormClosed;
 
         Controls.Add(CreateConnectButton());
     }
@@ -47,19 +48,12 @@ public class DocSelectForm : Form
             formatter.OpenDocument(openFileDialog.FileName);
 
             //automatically open formatting form
-            Form formattingForm = new FormattingInfoForm();
-            formattingForm.Show();
-            //this.Hide();
+            navigator.NavigateTo(new FormattingInfoForm(navigator));
         }
     }
 
     private void AddHeader(object sender, EventArgs e)
     {
         formatter.AddHeader();
-    }
-
-    private void DocSelectForm_FormClosed(object sender, FormClosedEventArgs e)
-    {
-        Application.Exit();
     }
 }
