@@ -11,6 +11,7 @@ namespace ReRight.UI
     {
 
         private readonly OfficeSelector selector = new OfficeSelector();
+        private readonly INavigator navigator;
         private WordInterop.Application word;
 
         //Layout settings
@@ -30,16 +31,10 @@ namespace ReRight.UI
         private const int AppRow = 2;
         private const int FooterRow = 3; 
 
+        public OfficeSelectForm(INavigator navigator) {
 
-        private FormWindowState lastState = FormWindowState.Maximized;
-
-        public OfficeSelectForm() {
-
+            this.navigator = navigator;
             Text = "ReRight | Select Office Software";
-            //Screen dimension controls
-            WindowState = FormWindowState.Maximized; //Application defaults to full screen.
-            Resize += Form_RestoreDown; //Flexible resizing on restore down.
-            FormClosed += OfficeSelectForm_FormClosed;
 
             TableLayoutPanel grid = CreateGrid(GridCols, GridRows);
             grid.Padding = new Padding(PagePadding);
@@ -145,9 +140,7 @@ namespace ReRight.UI
                 word = selector.ConnectToWord();
                 word.Visible = true;
                 // Open main form screen
-                Form form1 = new DocSelectForm(word);
-                form1.Show();
-                this.Hide();
+                navigator.NavigateTo(new DocSelectForm(word));
             }
             catch (Exception ex)
             {
@@ -160,6 +153,7 @@ namespace ReRight.UI
             Application.Exit();
         }
 
+<<<<<<< HEAD
         private void OfficeSelectForm_FormClosed(object sender, FormClosedEventArgs e)
         {
             Application.Exit();
@@ -186,6 +180,8 @@ namespace ReRight.UI
 
             lastState = WindowState;
         }
+=======
+>>>>>>> 6180b0f2e57bde6941aef7fb5739e304d358b70f
 
     }
 }
