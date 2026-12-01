@@ -14,7 +14,7 @@ using SavedFormattingInformation = ReRight.Core.Models.FormattingInfo; //in case
 
 namespace ReRight.UI
 {
-    public partial class FormattingInfo : Form
+    public partial class FormattingInfoForm : Form
     {
         private FlowLayoutPanel statementDetailsPanel;
         private string activeButton = string.Empty;
@@ -35,9 +35,16 @@ namespace ReRight.UI
         private TextBox reasonText;
         private DateTimePicker determinationDate;
         private TextBox controllingText;
+        private TextBox pocBox;
+
+       /* private List<Control> acronymReq = new List<Control>();
+        private List<Control> dodReq = new List<Control>();
+        private List<Control> cuiReq = new List<Control>();
+        private List<Control> pocReq = new List<Control>();
+       */
 
         //Constructor
-        public FormattingInfo()
+        public FormattingInfoForm()
         {
             InitializeComponent();
 
@@ -66,12 +73,12 @@ namespace ReRight.UI
             flowLayoutPanel2.Controls.SetChildIndex(portionMarkingPanel, 0);
 
             sectionFlowPanel = new FlowLayoutPanel();
-            sectionFlowPanel.AutoSize = false;
+            sectionFlowPanel.AutoSize = true;
             sectionFlowPanel.FlowDirection = FlowDirection.TopDown;
+            sectionFlowPanel.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             sectionFlowPanel.AutoScroll = true;
             sectionFlowPanel.WrapContents = false;
             sectionFlowPanel.Width = 500;
-            sectionFlowPanel.Height = 400;
 
             flowLayoutPanel2.Controls.Add(sectionFlowPanel);
 
@@ -83,6 +90,9 @@ namespace ReRight.UI
             //Preview changes button, need to rename
             button6.Enabled = false;
             button6.BackColor = Color.Gray;
+
+            flowLayoutPanel2.Controls.Add(sectionFlowPanel);
+            AddPOC();
         }
 
         //Event Handelers
@@ -298,29 +308,6 @@ namespace ReRight.UI
                 default:
                     break;
             }
-
-            //Next Limited Dissemination Category choice, can be kept blank
-            Label newLabel5 = new Label();
-            newLabel5.Text = "Limited Dissemination Category";
-            newLabel5.AutoSize = true;
-
-            ComboBox categoryBox2 = new ComboBox();
-            categoryBox2.DataSource = Enum.GetValues(typeof(LimitedDissemCategory));
-
-            FlowLayoutPanel contDetailsPanel = new FlowLayoutPanel();
-            contDetailsPanel.FlowDirection = FlowDirection.TopDown;
-            contDetailsPanel.AutoSize = true;
-            contDetailsPanel.WrapContents = false;
-
-            categoryBox2.Tag = contDetailsPanel;
-
-            detailsPanel.Controls.Add(newLabel5);
-            detailsPanel.Controls.Add(categoryBox2);
-            detailsPanel.Controls.Add(contDetailsPanel);
-
-            categoryBox2.SelectedIndex = -1;
-            categoryBox2.Text = "Select One";
-            categoryBox2.SelectedIndexChanged += CategoryBox_SelectedIndexChanged;
 
             UpdatePreviewChanges();
         }
@@ -656,6 +643,30 @@ namespace ReRight.UI
             return true;
         }
 
+      /*  private void CheckOtherRequirements()
+        {
+            if (comboBox1.SelectedIndex == -1)
+            {
+                acronymReq.Clear();
+                acronymReq.Add(comboBox1);
+            }
+            else
+            {
+                acronymReq.Clear();
+            }
+
+            if (flowLayoutPanel4.Controls.Count == 0)
+            {
+                cuiReq.Clear();
+                cuiReq.Add(flowLayoutPanel4);
+            }
+            else
+            {
+                cuiReq.Clear();
+            }
+        }
+      */
+
         //Enables Preview Changes Button when all fields are filled in
         private void UpdatePreviewChanges()
         {
@@ -674,20 +685,23 @@ namespace ReRight.UI
         //Theoretically, when Preview Changes is picked, let user preview changes
         private void button6_Click(object sender, EventArgs e)
         {
+            SavedFormattingInformation formattingInfo = CollectFormattingData();
+ 
             //PreviewChanges previewChanges = new PreviewChanges();
             //previewChanges.Show();
             //this.Hide();
         }
 
-        //Saves entered information into FormattingInfo to be passed on
+        //Saves entered information into FormattingInfo to be passed on, can be accessed by others
         public SavedFormattingInformation CollectFormattingData()
         {
             SavedFormattingInformation data = new SavedFormattingInformation();
 
             data.Acronym = comboBox1.Text;
+            data.POC = pocBox.Text.Trim();
 
             //office names
-            foreach(TextBox box in officeText)
+            foreach (TextBox box in officeText)
             {
                 data.OfficeSendingDoc.Add(box.Text.Trim());
             }
@@ -759,6 +773,34 @@ namespace ReRight.UI
 
             return data;
 
+        }
+
+        private void AddPOC() 
+        {
+            //Made it's own panel to keep it from sticking to the bottom of the form
+            FlowLayoutPanel pocPanel = new FlowLayoutPanel();
+            pocPanel.FlowDirection = FlowDirection.LeftToRight;
+            pocPanel.AutoSize = true;
+            pocPanel.WrapContents = false;
+
+            Label pocLabel = new Label();
+            pocLabel.Text = "POC";
+            pocLabel.AutoSize = true;
+
+            TextBox pocBox = new TextBox();
+            pocBox.Width = 200;
+
+            pocBox.TextChanged += (sender, e) =>
+            {
+                UpdatePreviewChanges();
+            };
+
+            reqInfo.Add(pocBox);
+
+            pocPanel.Controls.Add(pocLabel);
+            pocPanel.Controls.Add(pocBox);
+
+            flowLayoutPanel2.Controls.Add(pocPanel);
         }
     }
     

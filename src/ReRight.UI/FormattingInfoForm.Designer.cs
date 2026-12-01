@@ -1,6 +1,6 @@
 ﻿namespace ReRight.UI
 {
-    partial class FormattingInfo
+    partial class FormattingInfoForm
     {
         /// <summary>
         /// Required designer variable.

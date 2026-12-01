@@ -27,5 +27,8 @@ namespace ReRight.Core.Models
         public string DistributionReason { get; set; } = null;
         public DateTime? DateOfDetermination { get; set; } = null;
         public string ControllingDoDOffice { get; set; } = null;
+
+        //POC field
+        public string POC { get; set; }
     }
 }

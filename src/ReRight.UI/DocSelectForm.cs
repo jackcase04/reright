@@ -20,7 +20,6 @@ public class DocSelectForm : Form
         FormClosed += DocSelectForm_FormClosed;
 
         Controls.Add(CreateConnectButton());
-        Controls.Add(CreateAddHeaderButton());
     }
 
     private Button CreateConnectButton()
@@ -31,18 +30,6 @@ public class DocSelectForm : Form
         button.Left = 30;
         button.Top = 50;
         button.Click += OpenWordDocument;
-
-        return button;
-    }
-
-    private Button CreateAddHeaderButton()
-    {
-        Button button = new Button();
-        button.Text = "Add CUI to header";
-        button.Width = 120;
-        button.Left = 150;
-        button.Top = 50;
-        button.Click += AddHeader;
 
         return button;
     }
@@ -60,7 +47,7 @@ public class DocSelectForm : Form
             formatter.OpenDocument(openFileDialog.FileName);
 
             //automatically open formatting form
-            Form formattingForm = new FormattingInfo();
+            Form formattingForm = new FormattingInfoForm();
             formattingForm.Show();
             //this.Hide();
         }

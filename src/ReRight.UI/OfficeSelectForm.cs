@@ -153,35 +153,6 @@ namespace ReRight.UI
             Application.Exit();
         }
 
-<<<<<<< HEAD
-        private void OfficeSelectForm_FormClosed(object sender, FormClosedEventArgs e)
-        {
-            Application.Exit();
-        }
-
-
-        private void Form_RestoreDown(object sender, EventArgs e)
-        {
-            //Check if resized. (This check must be here, or there will be an infinite resize loop.) 
-            if (WindowState == FormWindowState.Normal && lastState == FormWindowState.Maximized)
-            {
-                //Get physical screen dimensions
-                var screenWidth = Screen.PrimaryScreen.Bounds.Width;
-                var screenHeight = Screen.PrimaryScreen.Bounds.Height;
-
-                //Compute target size
-                Width = (int)(screenWidth * 0.60);
-                Height = (int)(screenHeight * 0.60);
-
-                //Center window on screen after resizing
-                Left = (screenWidth - Width) / 2;
-                Top = (screenHeight - Height) / 2;
-            }
-
-            lastState = WindowState;
-        }
-=======
->>>>>>> 6180b0f2e57bde6941aef7fb5739e304d358b70f
 
     }
 }
