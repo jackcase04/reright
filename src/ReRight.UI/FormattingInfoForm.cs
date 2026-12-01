@@ -643,6 +643,7 @@ namespace ReRight.UI
             return true;
         }
 
+       //INCOMPLETE: Intended for checking requirements, but not working yet
       /*  private void CheckOtherRequirements()
         {
             if (comboBox1.SelectedIndex == -1)
