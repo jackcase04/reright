@@ -52,7 +52,7 @@ namespace ReRight.UI
             grid.Controls.Add(AppGroupBox("Word", WordConnectBtn_Clicked, word_color), 1, AppRow);
             //Excel, ppt, outlook next.
 
-            grid.Controls.Add(QuitBtn(), 1, FooterRow); 
+            grid.Controls.Add(QuitBtn(), 1, FooterRow);
 
             Controls.Add(grid);
 
