@@ -10,7 +10,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using SavedFormattingInformation = ReRight.Core.Models.FormattingInfo; //in case naming conflict (may need to change file name)
+using SavedFormattingInformation = ReRight.Core.Models.FormattingInfo; 
 
 namespace ReRight.UI
 {
@@ -20,6 +20,7 @@ namespace ReRight.UI
         private string activeButton = string.Empty;
         private FlowLayoutPanel sectionFlowPanel;
         private FlowLayoutPanel disseminationDetailsPanel;
+        private readonly INavigator navigator;
 
         //Keeps track of required information
         private List<Control> reqInfo = new List<Control>();
@@ -44,9 +45,11 @@ namespace ReRight.UI
        */
 
         //Constructor
-        public FormattingInfoForm()
+        public FormattingInfoForm(INavigator navigator)
         {
             InitializeComponent();
+            this.navigator = navigator;
+            Text = "ReRight | Formatting Information"; 
 
             Panel portionMarkingPanel = new Panel();
             portionMarkingPanel.AutoSize = true;
@@ -613,7 +616,7 @@ namespace ReRight.UI
 
         private void CloseButton_Click(object sender, EventArgs e)
         {
-            this.Close();
+            navigator.GoBack(); //Return to the document selection page.
         }
 
         //Checks whether all information has been filled in
@@ -688,9 +691,7 @@ namespace ReRight.UI
         {
             SavedFormattingInformation formattingInfo = CollectFormattingData();
  
-            //PreviewChanges previewChanges = new PreviewChanges();
-            //previewChanges.Show();
-            //this.Hide();
+            //navigator.NavigateTo(new PreviewChanges(navigator, formattingInfo)); To implement when preview changes is ready.
         }
 
         //Saves entered information into FormattingInfo to be passed on, can be accessed by others
