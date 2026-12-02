@@ -11,6 +11,7 @@ namespace ReRight.UI
     {
 
         private readonly OfficeSelector selector = new OfficeSelector();
+        private readonly INavigator navigator;
         private WordInterop.Application word;
 
         //Layout settings
@@ -30,16 +31,10 @@ namespace ReRight.UI
         private const int AppRow = 2;
         private const int FooterRow = 3; 
 
+        public OfficeSelectForm(INavigator navigator) {
 
-        private FormWindowState lastState = FormWindowState.Maximized;
-
-        public OfficeSelectForm() {
-
+            this.navigator = navigator;
             Text = "ReRight | Select Office Software";
-            //Screen dimension controls
-            WindowState = FormWindowState.Maximized; //Application defaults to full screen.
-            Resize += Form_RestoreDown; //Flexible resizing on restore down.
-            FormClosed += OfficeSelectForm_FormClosed;
 
             TableLayoutPanel grid = CreateGrid(GridCols, GridRows);
             grid.Padding = new Padding(PagePadding);
@@ -57,7 +52,7 @@ namespace ReRight.UI
             grid.Controls.Add(AppGroupBox("Word", WordConnectBtn_Clicked, word_color), 1, AppRow);
             //Excel, ppt, outlook next.
 
-            grid.Controls.Add(QuitBtn(), 1, FooterRow); 
+            grid.Controls.Add(QuitBtn(), 1, FooterRow);
 
             Controls.Add(grid);
 
@@ -145,9 +140,7 @@ namespace ReRight.UI
                 word = selector.ConnectToWord();
                 word.Visible = true;
                 // Open main form screen
-                Form form1 = new DocSelectForm(word);
-                form1.Show();
-                this.Hide();
+                navigator.NavigateTo(new DocSelectForm(navigator, word));
             }
             catch (Exception ex)
             {
@@ -158,33 +151,6 @@ namespace ReRight.UI
         private void QuitBtn_Clicked(object sender, EventArgs e)
         {
             Application.Exit();
-        }
-
-        private void OfficeSelectForm_FormClosed(object sender, FormClosedEventArgs e)
-        {
-            Application.Exit();
-        }
-
-
-        private void Form_RestoreDown(object sender, EventArgs e)
-        {
-            //Check if resized. (This check must be here, or there will be an infinite resize loop.) 
-            if (WindowState == FormWindowState.Normal && lastState == FormWindowState.Maximized)
-            {
-                //Get physical screen dimensions
-                var screenWidth = Screen.PrimaryScreen.Bounds.Width;
-                var screenHeight = Screen.PrimaryScreen.Bounds.Height;
-
-                //Compute target size
-                Width = (int)(screenWidth * 0.60);
-                Height = (int)(screenHeight * 0.60);
-
-                //Center window on screen after resizing
-                Left = (screenWidth - Width) / 2;
-                Top = (screenHeight - Height) / 2;
-            }
-
-            lastState = WindowState;
         }
 
 

@@ -1,32 +1,818 @@
-﻿using ReRight.Core.Models;
+﻿using Microsoft.Office.Interop.Word;
+using ReRight.Core.Enums;
+using ReRight.Core.Models;
 using ReRight.Core.Services;
 using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Data;
+using System.Drawing;
+using System.Drawing.Text;
+using System.Linq;
+using System.Text;
 using System.Text.Json;
-using System.Text.Json.Serialization;
+using System.Threading.Tasks;
 using System.Windows.Forms;
+using SavedFormattingInformation = ReRight.Core.Models.FormattingInfo;
 
 namespace ReRight.UI
 {
-    public class FormattingInfoForm : Form
+    public partial class FormattingInfoForm : Form
     {
-        FormattingInfo formattingInfo = new FormattingInfo();
+        private FlowLayoutPanel statementDetailsPanel;
+        private string activeButton = string.Empty;
+        private FlowLayoutPanel sectionFlowPanel;
+        private FlowLayoutPanel disseminationDetailsPanel;
+        private readonly INavigator navigator;
+
+        //Keeps track of required information
+        private List<Control> reqInfo = new List<Control>();
+        private List<Control> sectionReqInfo = new List<Control>();
+
+        //Hold inputted information
+        private List<TextBox> officeText = new List<TextBox>();
+        private List<ComboBox> categoryBox = new List<ComboBox>();
+        private ComboBox limitedCategoryBox;
+        private List<TextBox> authorizedText = new List<TextBox>();
+        private List<ComboBox> countryBox = new List<ComboBox>();
+        private ComboBox statementComboBox;
+        private TextBox reasonText;
+        private DateTimePicker determinationDate;
+        private TextBox controllingText;
+        private TextBox pocBox;
+
+        /* private List<Control> acronymReq = new List<Control>();
+         private List<Control> dodReq = new List<Control>();
+         private List<Control> cuiReq = new List<Control>();
+         private List<Control> pocReq = new List<Control>();
+        */
+
+        //Constructor
         JSONHandler json = new JSONHandler();
         Button loadTemplateButton = new Button(); // US7
-        public FormattingInfoForm()
+        public FormattingInfoForm(INavigator navigator)
         {
-            // TODO -> US4
+            InitializeComponent();
+            this.navigator = navigator;
+            Text = "ReRight | Formatting Information";
 
+            Panel portionMarkingPanel = new Panel();
+            portionMarkingPanel.AutoSize = true;
+            portionMarkingPanel.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            portionMarkingPanel.Width = 450;
+            portionMarkingPanel.BorderStyle = BorderStyle.FixedSingle;
 
-            formattingInfo.Acronym = "TESTACRONYM"; // For Testing purposes
-            // LoadTemplateButton
-            loadTemplateButton.Text = "Load Template";
-            loadTemplateButton.Click += loadTemplateButton_Clicked;
-            this.Controls.Add(loadTemplateButton);
+            flowLayoutPanel2.Controls.Add(portionMarkingPanel);
+
+            Label portionlabel = new Label();
+            portionlabel.Text = "Portion Marking";
+            portionlabel.AutoSize = true;
+            portionMarkingPanel.Controls.Add(portionlabel);
+
+            //Checkbox is visible but currently unusable; this made an ambiguous reference error, so I had to specify
+            System.Windows.Forms.CheckBox portionCheckBox = new System.Windows.Forms.CheckBox();
+            portionCheckBox.AutoSize = true;
+            portionCheckBox.Location = new System.Drawing.Point(120);
+            portionCheckBox.Enabled = false;
+
+            portionMarkingPanel.Controls.Add(portionCheckBox);
+
+            flowLayoutPanel2.Controls.Add(portionMarkingPanel);
+            flowLayoutPanel2.Controls.SetChildIndex(portionMarkingPanel, 0);
+
+            sectionFlowPanel = new FlowLayoutPanel();
+            sectionFlowPanel.AutoSize = true;
+            sectionFlowPanel.FlowDirection = FlowDirection.TopDown;
+            sectionFlowPanel.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            sectionFlowPanel.AutoScroll = true;
+            sectionFlowPanel.WrapContents = false;
+            sectionFlowPanel.Width = 500;
+
+            flowLayoutPanel2.Controls.Add(sectionFlowPanel);
+
+            flowLayoutPanel2.AutoScroll = true;
+            flowLayoutPanel2.FlowDirection = FlowDirection.TopDown;
+            flowLayoutPanel2.WrapContents = false;
+            flowLayoutPanel2.AutoSize = false;
+
+            //Preview changes button, need to rename
+            button6.Enabled = false;
+            button6.BackColor = Color.Gray;
+
+            flowLayoutPanel2.Controls.Add(sectionFlowPanel);
+            AddPOC();
         }
 
-        private void loadTemplateButton_Clicked(object sender, EventArgs e)
+        //Event Handelers
+        private void AddDisseminationButton_Click(object sender, EventArgs e)
         {
-            Console.WriteLine(formattingInfo.Acronym); // for testing
+            if (activeButton == "Limited")
+                return;
+
+            activeButton = "Limited";
+
+            //Clear previous storage
+            limitedCategoryBox = null;
+            authorizedText.Clear();
+            countryBox.Clear();
+            statementComboBox = null;
+            reasonText = null;
+            determinationDate = null;
+            controllingText = null;
+
+            sectionFlowPanel.Controls.Clear();
+            sectionReqInfo.Clear();
+
+            Label categoryLabel = new Label();
+            categoryLabel.Text = "Limited Dissemination Category";
+            categoryLabel.AutoSize = true;
+
+            ComboBox categoryBox = new ComboBox();
+            categoryBox.DataSource = Enum.GetValues(typeof(LimitedDissemCategory));
+
+            limitedCategoryBox = categoryBox;
+
+            sectionReqInfo.Add(categoryBox);
+
+            //Set no selection default
+            categoryBox.SelectedIndex = -1;
+
+            disseminationDetailsPanel = new FlowLayoutPanel();
+            disseminationDetailsPanel.FlowDirection = FlowDirection.TopDown;
+            disseminationDetailsPanel.AutoSize = true;
+            disseminationDetailsPanel.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            disseminationDetailsPanel.WrapContents = false;
+            disseminationDetailsPanel.Width = 450;
+            disseminationDetailsPanel.Height = 350;
+            disseminationDetailsPanel.AutoScroll = false; //may be altered
+
+            //Used to associate separate ComboBoxes with their own FlowLayoutPanel
+            categoryBox.Tag = disseminationDetailsPanel;
+
+            sectionFlowPanel.Controls.Add(categoryLabel);
+            sectionFlowPanel.Controls.Add(categoryBox);
+            sectionFlowPanel.Controls.Add(disseminationDetailsPanel);
+
+            categoryBox.SelectedIndexChanged += CategoryBox_SelectedIndexChanged;
+
+            UpdatePreviewChanges();
+        }
+
+        private void CategoryBox_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            //Useful when multiple ComboBoxes use the same event handler, allows you to access a ComboBox without needing to write new event
+            ComboBox categoryBox = (ComboBox)sender;
+
+            //ComboBoxes won't be mixed up
+            FlowLayoutPanel detailsPanel = (FlowLayoutPanel)categoryBox.Tag;
+
+            //Removes only necessary information
+            sectionReqInfo.RemoveAll(info => detailsPanel.Contains(info));
+            authorizedText.RemoveAll(info => detailsPanel.Contains(info));
+            countryBox.RemoveAll(info => detailsPanel.Contains(info));
+            detailsPanel.Controls.Clear();
+
+            LimitedDissemCategory selectedCategory = (LimitedDissemCategory)categoryBox.SelectedItem;
+
+            switch (selectedCategory)
+            {
+                case LimitedDissemCategory.DL_ONLY:
+
+                    Label newLabel = new Label();
+                    newLabel.Text = "Organizations/Individuals Authorized";
+                    newLabel.AutoSize = true;
+
+                    Button newButton = new Button();
+                    newButton.Text = "Add New";
+                    newButton.Width = 200;
+
+                    detailsPanel.Controls.Add(newLabel);
+                    detailsPanel.Controls.Add(newButton);
+
+                    newButton.Click += (s, args) =>
+                    {
+                        FlowLayoutPanel namePanel = new FlowLayoutPanel();
+                        namePanel.FlowDirection = FlowDirection.LeftToRight;
+                        namePanel.AutoSize = true;
+                        namePanel.WrapContents = false;
+                        namePanel.Width = 400;
+                        namePanel.Height = 40;
+
+                        Label newLabel3 = new Label();
+                        newLabel3.Text = "Name";
+                        newLabel3.AutoSize = true;
+
+                        TextBox newTextBox = new TextBox();
+                        //newTextBox.Text = "Enter Office Name Here";
+                        newTextBox.Width = 200;
+
+                        authorizedText.Add(newTextBox);
+
+                        sectionReqInfo.Add(newTextBox);
+
+                        newTextBox.TextChanged += (s2, args2) =>
+                        {
+                            UpdatePreviewChanges();
+                        };
+
+                        Button xButton = new Button();
+                        xButton.Text = "X";
+                        xButton.AutoSize = true;
+
+                        xButton.Click += (s2, args2) =>
+                        {
+                            authorizedText.Remove(newTextBox);
+                            sectionReqInfo.Remove(newTextBox);
+
+                            detailsPanel.Controls.Remove(namePanel);
+                            namePanel.Dispose();
+
+                            UpdatePreviewChanges();
+                        };
+
+                        namePanel.Controls.Add(newLabel3);
+                        namePanel.Controls.Add(newTextBox);
+                        namePanel.Controls.Add(xButton);
+
+                        detailsPanel.Controls.Add(namePanel);
+
+                        //Places Name information directly below Authorized
+                        detailsPanel.Controls.SetChildIndex(namePanel, detailsPanel.Controls.GetChildIndex(newButton) + 1);
+
+                        UpdatePreviewChanges();
+                    };
+
+                    break;
+
+                case LimitedDissemCategory.REL_TO:
+
+                    Label newLabel2 = new Label();
+                    newLabel2.Text = "Countries Released To";
+                    newLabel2.AutoSize = true;
+
+                    Button newButton2 = new Button();
+                    newButton2.Text = "Add New";
+                    newButton2.Width = 200;
+
+                    //Add to panel
+                    detailsPanel.Controls.Add(newLabel2);
+                    detailsPanel.Controls.Add(newButton2);
+
+                    newButton2.Click += (s, args) =>
+                    {
+                        FlowLayoutPanel countryPanel = new FlowLayoutPanel();
+                        countryPanel.FlowDirection = FlowDirection.LeftToRight;
+                        countryPanel.AutoSize = true;
+                        countryPanel.WrapContents = false;
+                        countryPanel.Width = 400;
+                        countryPanel.Height = 40;
+
+                        Label newLabel4 = new Label();
+                        newLabel4.Text = "Country Code";
+                        newLabel4.AutoSize = true;
+
+                        ComboBox newComboBox = new ComboBox();
+                        newComboBox.DataSource = Enum.GetValues(typeof(CountryCode));
+
+                        countryBox.Add(newComboBox);
+
+                        sectionReqInfo.Add(newComboBox);
+
+                        newComboBox.SelectedIndexChanged += (s2, args2) =>
+                        {
+                            UpdatePreviewChanges();
+                        };
+
+                        Button ridButton = new Button();
+                        ridButton.Text = "X";
+
+                        ridButton.Click += (s2, args2) =>
+                        {
+                            countryBox.Remove(newComboBox);
+                            sectionReqInfo.Remove(newComboBox);
+
+                            detailsPanel.Controls.Remove(countryPanel);
+                            countryPanel.Dispose();
+
+                            UpdatePreviewChanges();
+                        };
+
+                        countryPanel.Controls.Add(newLabel4);
+                        countryPanel.Controls.Add(newComboBox);
+                        countryPanel.Controls.Add(ridButton);
+
+                        detailsPanel.Controls.Add(countryPanel);
+
+                        //Places Country Codes directly below Countries
+                        detailsPanel.Controls.SetChildIndex(countryPanel, detailsPanel.Controls.GetChildIndex(newButton2) + 1);
+
+                        newComboBox.SelectedIndex = -1;
+                        newComboBox.Text = "Select One";
+
+                        UpdatePreviewChanges();
+                    };
+                    break;
+
+                default:
+                    break;
+            }
+
+            UpdatePreviewChanges();
+        }
+
+        private void AddDistributionStatementButton_Click(object sender, EventArgs e)
+        {
+            if (activeButton == "Distribution")
+                return;
+
+            activeButton = "Distribution";
+
+            //Clear previous storage
+            limitedCategoryBox = null;
+            authorizedText.Clear();
+            countryBox.Clear();
+            statementComboBox = null;
+            reasonText = null;
+            determinationDate = null;
+            controllingText = null;
+
+            sectionFlowPanel.Controls.Clear();
+            sectionReqInfo.Clear();
+
+            Label statementLabel = new Label();
+            statementLabel.Text = "Distribution Statement Type";
+            statementLabel.AutoSize = true;
+
+            ComboBox statementBox = new ComboBox();
+            statementBox.DataSource = Enum.GetValues(typeof(DistributionStatementType));
+
+            statementComboBox = statementBox;
+
+            sectionReqInfo.Add(statementBox);
+
+            sectionFlowPanel.Controls.Add(statementLabel);
+            sectionFlowPanel.Controls.Add(statementBox);
+
+            statementDetailsPanel = new FlowLayoutPanel();
+            statementDetailsPanel.AutoSize = true;
+            statementDetailsPanel.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            statementDetailsPanel.FlowDirection = FlowDirection.TopDown;
+            statementDetailsPanel.WrapContents = false;
+            statementDetailsPanel.Width = 350;
+
+            sectionFlowPanel.Controls.Add(statementDetailsPanel);
+
+            statementBox.SelectedIndex = -1;
+            statementBox.Text = "Select One";
+            statementBox.SelectedIndexChanged += StatementBox_SelectedIndexChanged;
+
+            UpdatePreviewChanges();
+        }
+
+        //Handles fullscreening, keeps info in the middle
+        private void FormattingInfo_Resize(object sender, EventArgs e)
+        {
+            flowLayoutPanel2.Left = (this.ClientSize.Width - flowLayoutPanel2.Width) / 2;
+            flowLayoutPanel2.Top = (this.ClientSize.Height - flowLayoutPanel2.Height) / 2;
+
+            int gap = 30;
+            int width = CloseButton.Width + button6.Width + gap;
+
+            CloseButton.Left = (this.ClientSize.Width - width) / 2;
+            button6.Left = CloseButton.Right + gap;
+            CloseButton.Top = flowLayoutPanel2.Bottom + 30;
+            button6.Top = CloseButton.Top;
+
+            label1.Left = (this.ClientSize.Width - label1.Width) / 2;
+            label1.Top = flowLayoutPanel2.Top - label1.Height - 30;
+        }
+
+        private void StatementBox_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            reasonText = null;
+            determinationDate = null;
+            controllingText = null;
+
+            //Removes only necessary information
+            sectionReqInfo.RemoveAll(info => statementDetailsPanel.Contains(info));
+            statementDetailsPanel.Controls.Clear();
+
+            ComboBox statementBox = (ComboBox)sender;
+            DistributionStatementType selectedStatement = (DistributionStatementType)statementBox.SelectedItem;
+
+            switch (selectedStatement)
+            {
+                case DistributionStatementType.A:
+                    break;
+                case DistributionStatementType.B:
+                case DistributionStatementType.C:
+                case DistributionStatementType.D:
+                case DistributionStatementType.E:
+
+                    Label nameLabel = new Label();
+                    nameLabel.Text = "Reason";
+                    nameLabel.AutoSize = true;
+
+                    TextBox nameBox = new TextBox();
+                    //nameBox.Text = "Enter Reason Here";
+                    nameBox.Width = 200;
+
+                    reasonText = nameBox;
+
+                    sectionReqInfo.Add(nameBox);
+
+                    nameBox.TextChanged += (s, args) =>
+                    {
+                        UpdatePreviewChanges();
+                    };
+
+                    statementDetailsPanel.Controls.Add(nameLabel);
+                    statementDetailsPanel.Controls.Add(nameBox);
+
+                    Label dateLabel = new Label();
+                    dateLabel.Text = "Date of Determination";
+                    dateLabel.AutoSize = true;
+
+                    DateTimePicker datePicker = new DateTimePicker();
+                    datePicker.Format = DateTimePickerFormat.Custom;
+                    datePicker.CustomFormat = "MM/dd/yyyy";
+                    datePicker.Width = 200;
+                    datePicker.Height = 30;
+
+                    determinationDate = datePicker;
+
+                    statementDetailsPanel.Controls.Add(dateLabel);
+                    statementDetailsPanel.Controls.Add(datePicker);
+
+                    Label controllingLabel = new Label();
+                    controllingLabel.Text = "Controlling DoD Office";
+                    controllingLabel.AutoSize = true;
+
+                    TextBox controllingBox = new TextBox();
+                    //controllingBox.Text = "Enter Controlling DoD Office Here";
+                    controllingBox.Width = 200;
+
+                    controllingText = controllingBox;
+
+                    sectionReqInfo.Add(controllingBox);
+
+                    controllingBox.TextChanged += (s, args) =>
+                    {
+                        UpdatePreviewChanges();
+                    };
+
+                    statementDetailsPanel.Controls.Add(controllingLabel);
+                    statementDetailsPanel.Controls.Add(controllingBox);
+
+                    break;
+                case DistributionStatementType.F:
+
+                    Label fDateLabel = new Label();
+                    fDateLabel.Text = "Date of Determination";
+                    fDateLabel.AutoSize = true;
+
+                    DateTimePicker fDatePicker = new DateTimePicker();
+                    fDatePicker.Format = DateTimePickerFormat.Custom;
+                    fDatePicker.CustomFormat = "MM/dd/yyyy";
+                    fDatePicker.Width = 200;
+                    fDatePicker.Height = 30;
+
+                    determinationDate = fDatePicker;
+
+                    statementDetailsPanel.Controls.Add(fDateLabel);
+                    statementDetailsPanel.Controls.Add(fDatePicker);
+
+                    Label fOfficeLabel = new Label();
+                    fOfficeLabel.Text = "Controlling DoD Office";
+                    fOfficeLabel.AutoSize = true;
+
+                    TextBox fOfficeBox = new TextBox();
+
+                    controllingText = fOfficeBox;
+
+                    sectionReqInfo.Add(fOfficeBox);
+
+                    fOfficeBox.TextChanged += (s, args) =>
+                    {
+                        UpdatePreviewChanges();
+                    };
+
+                    statementDetailsPanel.Controls.Add(fOfficeLabel);
+                    statementDetailsPanel.Controls.Add(fOfficeBox);
+                    break;
+            }
+
+            UpdatePreviewChanges();
+        }
+
+        private void AddOfficeButton_Click(object sender, EventArgs e)
+        {
+            FlowLayoutPanel namePanel = new FlowLayoutPanel();
+
+            namePanel.FlowDirection = FlowDirection.LeftToRight;
+            namePanel.AutoSize = true;
+            namePanel.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            namePanel.WrapContents = false;
+            namePanel.Margin = new Padding(5);
+
+            Label nameLabel = new Label();
+            nameLabel.Text = "Office Name";
+            nameLabel.AutoSize = true;
+            nameLabel.Margin = new Padding(5);
+
+            TextBox nameBox = new TextBox();
+            nameBox.Width = 200;
+            nameBox.Margin = new Padding(5);
+            //nameBox.Text = "Enter Office Name";
+
+            officeText.Add(nameBox);
+
+            reqInfo.Add(nameBox);
+
+            nameBox.TextChanged += (s, args) =>
+            {
+                UpdatePreviewChanges();
+            };
+
+            Button ridButton = new Button();
+            ridButton.Text = "X";
+            ridButton.AutoSize = true;
+
+            ridButton.Click += (s2, args2) =>
+            {
+                officeText.Remove(nameBox);
+                reqInfo.Remove(nameBox);
+
+                flowLayoutPanel3.Controls.Remove(namePanel);
+                namePanel.Dispose();
+
+                UpdatePreviewChanges();
+            };
+
+            namePanel.Controls.Add(nameLabel);
+            namePanel.Controls.Add(nameBox);
+            namePanel.Controls.Add(ridButton);
+
+            flowLayoutPanel3.Controls.Add(namePanel);
+
+            UpdatePreviewChanges();
+        }
+
+        private void AddCategoryButton_Click(object sender, EventArgs e)
+        {
+            FlowLayoutPanel catPanel = new FlowLayoutPanel();
+
+            catPanel.FlowDirection = FlowDirection.LeftToRight;
+            catPanel.AutoSize = true;
+            catPanel.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            catPanel.WrapContents = false;
+            catPanel.Margin = new Padding(5);
+
+            Label catLabel = new Label();
+            catLabel.Text = "Category";
+            catLabel.AutoSize = true;
+            catLabel.Margin = new Padding(5);
+
+            ComboBox catBox = new ComboBox();
+            catBox.Width = 200;
+            catBox.Margin = new Padding(5);
+            catBox.DataSource = Enum.GetValues(typeof(CuiCategory));
+            catBox.SelectedIndex = -1;
+
+            categoryBox.Add(catBox);
+
+            reqInfo.Add(catBox);
+
+            catBox.SelectedIndexChanged += (s, args) =>
+            {
+                UpdatePreviewChanges();
+            };
+
+            Button ridButton = new Button();
+            ridButton.Text = "X";
+            ridButton.AutoSize = true;
+
+            ridButton.Click += (s2, args2) =>
+            {
+                categoryBox.Remove(catBox);
+                reqInfo.Remove(catBox);
+
+                flowLayoutPanel4.Controls.Remove(catPanel);
+                catPanel.Dispose();
+
+                if (flowLayoutPanel4.Controls.Count == 0)
+                {
+                    flowLayoutPanel4.Visible = false;
+                }
+
+                UpdatePreviewChanges();
+            };
+
+            catPanel.Controls.Add(catLabel);
+            catPanel.Controls.Add(catBox);
+            catPanel.Controls.Add(ridButton);
+
+            flowLayoutPanel4.Controls.Add(catPanel);
+
+            flowLayoutPanel4.Visible = true;
+
+            UpdatePreviewChanges();
+        }
+
+        private void CloseButton_Click(object sender, EventArgs e)
+        {
+            navigator.GoBack(); //Return to the document selection page.
+        }
+
+        //Checks whether all information has been filled in
+        private bool CheckReqInfo(List<Control> information)
+        {
+            foreach (Control info in information)
+            {
+                if (info is TextBox)
+                {
+                    if (info.Text == "")
+                    {
+                        return false;
+                    }
+                }
+
+                if (info is ComboBox)
+                {
+                    ComboBox box = (ComboBox)info;
+
+                    if (box.SelectedIndex == -1)
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        //INCOMPLETE: Intended for checking requirements, but not working yet
+        /*  private void CheckOtherRequirements()
+          {
+              if (comboBox1.SelectedIndex == -1)
+              {
+                  acronymReq.Clear();
+                  acronymReq.Add(comboBox1);
+              }
+              else
+              {
+                  acronymReq.Clear();
+              }
+
+              if (flowLayoutPanel4.Controls.Count == 0)
+              {
+                  cuiReq.Clear();
+                  cuiReq.Add(flowLayoutPanel4);
+              }
+              else
+              {
+                  cuiReq.Clear();
+              }
+          }
+        */
+
+        //Enables Preview Changes Button when all fields are filled in
+        private void UpdatePreviewChanges()
+        {
+            if (CheckReqInfo(reqInfo) && CheckReqInfo(sectionReqInfo))
+            {
+                button6.Enabled = true;
+                button6.BackColor = Color.Green;
+            }
+            else
+            {
+                button6.Enabled = false;
+                button6.BackColor = Color.Gray;
+            }
+        }
+
+        //Theoretically, when Preview Changes is picked, let user preview changes
+        private void button6_Click(object sender, EventArgs e)
+        {
+            SavedFormattingInformation formattingInfo = CollectFormattingData();
+
+            //navigator.NavigateTo(new PreviewChanges(navigator, formattingInfo)); To implement when preview changes is ready.
+        }
+
+        //Saves entered information into FormattingInfo to be passed on, can be accessed by others
+        public SavedFormattingInformation CollectFormattingData()
+        {
+            SavedFormattingInformation data = new SavedFormattingInformation();
+
+            data.Acronym = comboBox1.Text;
+            data.POC = pocBox.Text.Trim();
+
+            //office names
+            foreach (TextBox box in officeText)
+            {
+                data.OfficeSendingDoc.Add(box.Text.Trim());
+            }
+
+            //cui categories
+            foreach (ComboBox box in categoryBox)
+            {
+                if (box.SelectedIndex != -1)
+                {
+                    data.CuiCategories.Add((CuiCategory)box.SelectedItem);
+                }
+            }
+
+            //limited dissemination info
+            if (activeButton == "Limited")
+            {
+                if (limitedCategoryBox != null && limitedCategoryBox.SelectedIndex != -1)
+                {
+                    data.LimitedDissemCategory = (LimitedDissemCategory)limitedCategoryBox.SelectedItem;
+
+                    if (data.LimitedDissemCategory == LimitedDissemCategory.DL_ONLY)
+                    {
+                        data.OrganizationsAuthorized = new List<string>(); //check if ok
+
+                        foreach (TextBox box in authorizedText)
+                        {
+                            data.OrganizationsAuthorized.Add(box.Text.Trim());
+                        }
+                    }
+
+                    if (data.LimitedDissemCategory == LimitedDissemCategory.REL_TO)
+                    {
+                        data.CountryCodes = new List<CountryCode>();
+
+                        foreach (ComboBox box in countryBox)
+                        {
+                            if (box.SelectedIndex != -1)
+                            {
+                                data.CountryCodes.Add((CountryCode)box.SelectedItem);
+                            }
+                        }
+                    }
+                }
+            }
+
+            //distribution info
+            else if (activeButton == "Distribution")
+            {
+                if (statementComboBox != null && statementComboBox.SelectedIndex != -1)
+                {
+                    data.DistributionStatementType = (DistributionStatementType)statementComboBox.SelectedItem;
+
+                    if (reasonText != null)
+                    {
+                        data.DistributionReason = reasonText.Text.Trim();
+                    }
+
+                    if (determinationDate != null)
+                    {
+                        data.DateOfDetermination = determinationDate.Value.Date;
+                    }
+
+                    if (controllingText != null)
+                    {
+                        data.ControllingDoDOffice = controllingText.Text.Trim();
+                    }
+                }
+            }
+
+            return data;
+
+        }
+
+        private void AddPOC()
+        {
+            //Made it's own panel to keep it from sticking to the bottom of the form
+            FlowLayoutPanel pocPanel = new FlowLayoutPanel();
+            pocPanel.FlowDirection = FlowDirection.LeftToRight;
+            pocPanel.AutoSize = true;
+            pocPanel.WrapContents = false;
+
+            Label pocLabel = new Label();
+            pocLabel.Text = "POC";
+            pocLabel.AutoSize = true;
+
+            TextBox pocBox = new TextBox();
+            pocBox.Width = 200;
+
+            pocBox.TextChanged += (sender, e) =>
+            {
+                UpdatePreviewChanges();
+            };
+
+            reqInfo.Add(pocBox);
+
+            pocPanel.Controls.Add(pocLabel);
+            pocPanel.Controls.Add(pocBox);
+
+            flowLayoutPanel2.Controls.Add(pocPanel);
+        }
+
+        private SavedFormattingInformation LoadTemplateButton_Clicked(object sender, EventArgs e)
+        {
+            SavedFormattingInformation data = new SavedFormattingInformation();
             OpenFileDialog openFileDialog = new OpenFileDialog
             {
                 Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
@@ -39,9 +825,10 @@ namespace ReRight.UI
                 try
                 {
                     json.LoadFromPath(openFileDialog.FileName);
-                    this.formattingInfo = json.Get();
+                    data = json.Get();
+                    return data;
                 }
-                catch(JsonException ex)
+                catch (JsonException ex)
                 {
                     // This error message box should be changed to be more user friendly descriptive, I'm not sure 
                     // if a user would know what to do if they saw a super technical error message
@@ -54,9 +841,8 @@ namespace ReRight.UI
                 }
 
             }
-            // Perform Screen update, or close screen and open identical one with new formattingInfo, not sure what to do
-            // for now just print to show that it works
-            Console.WriteLine(formattingInfo.Acronym);
+
+            return CollectFormattingData();
         }
 
 

@@ -39,5 +39,8 @@ namespace ReRight.Core.Models
         public DateTime? DateOfDetermination { get; set; } = null;
         [JsonRequired]
         public string ControllingDoDOffice { get; set; } = null;
+
+        //POC field
+        public string POC { get; set; }
     }
 }
