@@ -11,6 +11,7 @@ namespace ReRight.UI
     {
 
         private readonly OfficeSelector selector = new OfficeSelector();
+        private readonly INavigator navigator;
         private WordInterop.Application word;
 
         //Layout settings
@@ -25,7 +26,9 @@ namespace ReRight.UI
         private const int FooterRow = 3;
 
         //Constructor
-        public OfficeSelectForm() { 
+        public OfficeSelectForm(INavigator navigator) {
+
+            this.navigator = navigator;
 
             Text = "ReRight | Select Office Software";
 
@@ -42,7 +45,6 @@ namespace ReRight.UI
             appPanel.Controls.Add(UiFactory.AppCard("Word", WordConnectBtn_Clicked));
             grid.Controls.Add(appPanel, 0, AppRow);
 
-
             MaterialButton quitBtn = UiFactory.PrimaryBtn("Quit", QuitBtn_Clicked);
             grid.Controls.Add(quitBtn, 0, FooterRow); 
 
@@ -56,6 +58,9 @@ namespace ReRight.UI
             try
             {
                 word = selector.ConnectToWord();
+                word.Visible = true;
+                // Open main form screen
+                navigator.NavigateTo(new DocSelectForm(navigator, word));
             }
             catch (Exception ex)
             {
