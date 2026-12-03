@@ -7,7 +7,7 @@ using WordInterop = Microsoft.Office.Interop.Word;
 
 namespace ReRight.UI
 {
-    public class OfficeSelectForm : ReRightForm
+    public class OfficeSelectForm : Form
     {
 
         private readonly OfficeSelector selector = new OfficeSelector();
