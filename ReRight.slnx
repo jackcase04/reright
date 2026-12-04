@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="ButtonHandlers.cs" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/ReRight.Core/ReRight.Core.csproj" />
     <Project Path="src/ReRight.UI/ReRight.UI.csproj" />

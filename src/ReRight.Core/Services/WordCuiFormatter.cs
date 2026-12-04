@@ -9,29 +9,16 @@ namespace ReRight.Core.Formatters
 {
     public class WordCuiFormatter
     {
-        private Word.Application wordApp;
+        private readonly Word.Application wordApp;
         private Word.Document document;
+
+        public WordCuiFormatter(Word.Application wordApp)
+        {
+            this.wordApp = wordApp;
+        }
 
         public void OpenDocument(string path)
         {
-            if (string.IsNullOrWhiteSpace(path))
-            {
-                throw new ArgumentException("Document path is required.", nameof(path));
-            }
-
-            if (wordApp == null)
-            {
-                // Keep one visible Word instance so subsequent operations use the same document session.
-                wordApp = new Word.Application();
-                wordApp.Visible = true;
-            }
-
-            if (document != null)
-            {
-                // A document must be closed before opening another one; discard any unaccepted edits.
-                document.Close(Word.WdSaveOptions.wdDoNotSaveChanges);
-            }
-
             document = wordApp.Documents.Open(path);
         }
 
