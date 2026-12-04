@@ -10,8 +10,8 @@ public class PreviewChangesForm : Form
 
     public PreviewChangesForm(string documentName, Action acceptChanges, Action denyChanges)
     {
-        this.acceptChanges = acceptChanges;
-        this.denyChanges = denyChanges;
+        this.acceptChanges = acceptChanges ?? throw new ArgumentNullException(nameof(acceptChanges));
+        this.denyChanges = denyChanges ?? throw new ArgumentNullException(nameof(denyChanges));
 
         Text = "Preview Changes";
         Width = 560;
@@ -63,7 +63,7 @@ public class PreviewChangesForm : Form
         currentlyEditing.Top = 20;
 
         Label fileName = new Label();
-        fileName.Text = documentName;
+        fileName.Text = string.IsNullOrWhiteSpace(documentName) ? "Untitled document" : documentName;
         fileName.ForeColor = Color.White;
         fileName.AutoSize = true;
         fileName.Left = 380;

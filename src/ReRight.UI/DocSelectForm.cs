@@ -48,7 +48,7 @@ public class DocSelectForm : Form
             formatter.OpenDocument(openFileDialog.FileName);
 
             //automatically open formatting form
-            navigator.NavigateTo(new FormattingInfoForm(navigator));
+            navigator.NavigateTo(new FormattingInfoForm(navigator, formatter, openFileDialog.FileName));
         }
     }
 

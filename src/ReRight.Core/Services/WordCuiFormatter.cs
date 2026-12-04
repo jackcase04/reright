@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
 using System.Linq;
 using ReRight.Core.Enums;
 using ReRight.Core.Models;
@@ -9,17 +11,35 @@ namespace ReRight.Core.Formatters
 {
     public class WordCuiFormatter
     {
+        private const float DesignationBlockPaddingPoints = 12f;
+
         private readonly Word.Application wordApp;
         private Word.Document document;
 
         public WordCuiFormatter(Word.Application wordApp)
         {
-            this.wordApp = wordApp;
+            this.wordApp = wordApp ?? throw new ArgumentNullException(nameof(wordApp));
         }
 
         public void OpenDocument(string path)
         {
-            document = wordApp.Documents.Open(path);
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                throw new ArgumentException("A document path is required.", nameof(path));
+            }
+
+            string fullPath = Path.GetFullPath(path);
+            if (document != null)
+            {
+                if (string.Equals(Path.GetFullPath(document.FullName), fullPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
+
+                throw new InvalidOperationException("Close the current Word document before opening another one.");
+            }
+
+            document = wordApp.Documents.Open(fullPath);
         }
 
         public void ApplyFormatting(string json)
@@ -60,6 +80,11 @@ namespace ReRight.Core.Formatters
             document = null;
         }
 
+        public void AddHeader()
+        {
+            ApplyFormatting(new FormattingInfo());
+        }
+
         private void ApplyFormatting(FormattingInfo formattingInfo, bool saveDocument)
         {
             if (document == null)
@@ -73,7 +98,7 @@ namespace ReRight.Core.Formatters
             }
 
             string pageMarkingText = BuildPageMarkingText(formattingInfo);
-            string designationText = BuildDesignationText(formattingInfo);
+            List<string> designationLines = BuildDesignationLines(formattingInfo);
 
             int sectionNumber = 0;
             foreach (Word.Section section in document.Sections)
@@ -105,11 +130,14 @@ namespace ReRight.Core.Formatters
 
                 Word.HeaderFooter firstPageFooter = section.Footers[Word.WdHeaderFooterIndex.wdHeaderFooterFirstPage];
                 firstPageFooter.LinkToPrevious = false;
-                // Only the first page of the document gets the full designation; later first-page footers
-                // repeat the shorter page marking while preserving the section's distinct footer setting.
-                firstPageFooter.Range.Text = sectionNumber == 1 ? designationText : pageMarkingText;
-                firstPageFooter.Range.Font.Size = 9;
-                firstPageFooter.Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                if (sectionNumber == 1)
+                {
+                    SetFirstPageFooter(firstPageFooter, designationLines, pageMarkingText, section.PageSetup);
+                }
+                else
+                {
+                    SetPageMarkingFooter(firstPageFooter, pageMarkingText);
+                }
             }
 
             if (saveDocument)
@@ -119,28 +147,72 @@ namespace ReRight.Core.Formatters
             }
         }
 
-        public void AddHeader()
+        private static void SetPageMarkingFooter(Word.HeaderFooter footer, string pageMarkingText)
         {
-            ApplyFormatting(CreateSampleFormattingInfo());
+            footer.Range.Text = pageMarkingText;
+            footer.Range.Font.Size = 9;
+            footer.Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
         }
 
-        public void PreviewSampleFormatting()
+        private void SetFirstPageFooter(
+            Word.HeaderFooter footer,
+            IList<string> designationLines,
+            string pageMarkingText,
+            Word.PageSetup pageSetup)
         {
-            PreviewFormatting(CreateSampleFormattingInfo());
-        }
-
-        private static FormattingInfo CreateSampleFormattingInfo()
-        {
-            return new FormattingInfo
+            Word.Range range = footer.Range;
+            for (int tableIndex = range.Tables.Count; tableIndex >= 1; tableIndex--)
             {
-                Acronym = "CUI",
-                DodComponent = "OUSD(I&S)",
-                OfficeSendingDoc = new List<string> { "DDI(CL&S)/IAP" },
-                CuiCategories = new List<CuiCategory> { CuiCategory.ADJ, CuiCategory.AIV },
-                LimitedDissemCategory = LimitedDissemCategory.FEDCON,
-                DistributionStatementType = DistributionStatementType.C,
-                PointOfContact = "cui-poc@reright.test"
-            };
+                range.Tables[tableIndex].Delete();
+            }
+
+            range.Text = string.Join("\r", designationLines.Concat(new[] { pageMarkingText }));
+            range.Font.Size = 9;
+            range.ParagraphFormat.SpaceBefore = 0;
+            range.ParagraphFormat.SpaceAfter = 0;
+            range.ParagraphFormat.LineSpacingRule = Word.WdLineSpacing.wdLineSpaceSingle;
+
+            Word.Paragraphs paragraphs = range.Paragraphs;
+            float availableWidth = Math.Max(0f, pageSetup.PageWidth - pageSetup.LeftMargin - pageSetup.RightMargin);
+            string fontName = range.Font.Name.ToString();
+            float designationWidth = MeasureDesignationWidth(designationLines, fontName, 9f, availableWidth);
+            float leftIndent = Math.Max(0f, availableWidth - designationWidth);
+
+            for (int paragraphNumber = 1; paragraphNumber < paragraphs.Count; paragraphNumber++)
+            {
+                Word.Paragraph designationParagraph = paragraphs[paragraphNumber];
+                designationParagraph.Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphLeft;
+                designationParagraph.Range.ParagraphFormat.LeftIndent = leftIndent;
+                designationParagraph.Range.ParagraphFormat.RightIndent = 0f;
+            }
+
+            Word.Paragraph markingParagraph = paragraphs[paragraphs.Count];
+            markingParagraph.Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+            markingParagraph.Range.ParagraphFormat.LeftIndent = 0f;
+            markingParagraph.Range.ParagraphFormat.RightIndent = 0f;
+        }
+
+        private static float MeasureDesignationWidth(
+            IEnumerable<string> lines,
+            string fontName,
+            float fontSize,
+            float availableWidth)
+        {
+            using (Bitmap bitmap = new Bitmap(1, 1))
+            using (Graphics graphics = Graphics.FromImage(bitmap))
+            using (Font font = new Font(
+                string.IsNullOrWhiteSpace(fontName) ? "Arial" : fontName,
+                fontSize,
+                GraphicsUnit.Point))
+            {
+                graphics.PageUnit = GraphicsUnit.Pixel;
+                float widestLine = lines
+                    .Select(line => graphics.MeasureString(line, font).Width * 72f / graphics.DpiX)
+                    .DefaultIfEmpty(0f)
+                    .Max();
+
+                return Math.Min(availableWidth, widestLine + DesignationBlockPaddingPoints);
+            }
         }
 
         public static string BuildHeaderText(FormattingInfo formattingInfo)
@@ -159,37 +231,67 @@ namespace ReRight.Core.Formatters
 
         public static string BuildDesignationText(FormattingInfo formattingInfo)
         {
-            // The designation is composed as separate lines so the Word footer preserves the CUI layout.
+            return string.Join(Environment.NewLine, BuildDesignationLines(formattingInfo));
+        }
+
+        private static List<string> BuildDesignationLines(FormattingInfo formattingInfo)
+        {
+            List<string> lines = new List<string>();
             string controlledBy = string.Join("/", new[]
             {
                 formattingInfo.DodComponent,
-                formattingInfo.OfficeSendingDoc == null
-                    ? string.Empty
-                    : string.Join(", ", formattingInfo.OfficeSendingDoc)
+                JoinValues(formattingInfo.OfficeSendingDoc)
             }.Where(value => !string.IsNullOrWhiteSpace(value)));
+            AddLabeledLine(lines, "Controlled by", controlledBy);
 
             string categories = formattingInfo.CuiCategories == null
                 ? string.Empty
-                : string.Join(", ", formattingInfo.CuiCategories.Select(category => category.ToString()));
+                : string.Join(", ", formattingInfo.CuiCategories);
+            AddLabeledLine(lines, "CUI Category", categories);
 
-            List<string> disseminationControls = new List<string>();
             if (formattingInfo.LimitedDissemCategory.HasValue)
             {
-                disseminationControls.Add("Limited Dissemination Control: " + formattingInfo.LimitedDissemCategory.Value);
+                AddLabeledLine(lines, "Limited Dissemination Control", formattingInfo.LimitedDissemCategory.Value.ToString());
+                if (formattingInfo.LimitedDissemCategory == LimitedDissemCategory.DL_ONLY)
+                {
+                    AddLabeledLine(lines, "Authorized", JoinValues(formattingInfo.OrganizationsAuthorized));
+                }
+                else if (formattingInfo.LimitedDissemCategory == LimitedDissemCategory.REL_TO &&
+                         formattingInfo.CountryCodes != null)
+                {
+                    AddLabeledLine(lines, "Country", string.Join(", ", formattingInfo.CountryCodes));
+                }
             }
 
             if (formattingInfo.DistributionStatementType.HasValue)
             {
-                disseminationControls.Add("Distribution Statement: " + formattingInfo.DistributionStatementType.Value);
+                AddLabeledLine(lines, "Distribution Statement", formattingInfo.DistributionStatementType.Value.ToString());
             }
 
-            return string.Join(Environment.NewLine, new[]
+            AddLabeledLine(lines, "Reason", formattingInfo.DistributionReason);
+            if (formattingInfo.DateOfDetermination.HasValue)
             {
-                "Controlled by: " + controlledBy,
-                "CUI Category: " + categories,
-                string.Join("; ", disseminationControls),
-                "POC: " + formattingInfo.PointOfContact
-            });
+                AddLabeledLine(lines, "Date of Determination", formattingInfo.DateOfDetermination.Value.ToString("yyyy-MM-dd"));
+            }
+
+            AddLabeledLine(lines, "Controlling DoD Office", formattingInfo.ControllingDoDOffice);
+            AddLabeledLine(lines, "POC", formattingInfo.POC);
+            return lines;
+        }
+
+        private static string JoinValues(IEnumerable<string> values)
+        {
+            return values == null
+                ? string.Empty
+                : string.Join(", ", values.Where(value => !string.IsNullOrWhiteSpace(value)).Select(value => value.Trim()));
+        }
+
+        private static void AddLabeledLine(ICollection<string> lines, string label, string value)
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                lines.Add(label + ": " + value.Trim());
+            }
         }
 
     }

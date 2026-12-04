@@ -8,8 +8,6 @@ namespace ReRight.Core.Models
 {
     public class FormattingInfo
     {
-        // Leave this commented for now
-        // public bool PortionMarking { get; set; }
         [JsonProperty("acronym")]
         public string Acronym { get; set; } = string.Empty;
 
@@ -22,37 +20,36 @@ namespace ReRight.Core.Models
         [JsonProperty("cuiCategories")]
         public List<CuiCategory> CuiCategories { get; set; } = new List<CuiCategory>();
 
-        /* Assume it will be up to the form implementor to initialize and populate the below fields,
-        since they are mutually exclusive and specific to the specific FormattingInfo
-        Then it will be up to the parser to parse them and check for null,
-        unless we can think of a better implementation */
-
-
-        // LimitedDissemination fields (all optional/nullable)
         [JsonProperty("limitedDissemCategory")]
-        public LimitedDissemCategory? LimitedDissemCategory { get; set; } = null;
+        public LimitedDissemCategory? LimitedDissemCategory { get; set; }
 
         [JsonProperty("organizationsAuthorized")]
-        public List<string> OrganizationsAuthorized { get; set; } = null;
+        public List<string> OrganizationsAuthorized { get; set; }
 
         [JsonProperty("countryCodes")]
-        public List<CountryCode> CountryCodes { get; set; } = null;
+        public List<CountryCode> CountryCodes { get; set; }
 
-        // Distribution Statement fields (all optional/nullable)
         [JsonProperty("distributionStatementType")]
-        public DistributionStatementType? DistributionStatementType { get; set; } = null;
+        public DistributionStatementType? DistributionStatementType { get; set; }
 
         [JsonProperty("distributionReason")]
-        public string DistributionReason { get; set; } = null;
+        public string DistributionReason { get; set; }
 
         [JsonProperty("dateOfDetermination")]
-        public DateTime? DateOfDetermination { get; set; } = null;
+        public DateTime? DateOfDetermination { get; set; }
 
         [JsonProperty("controllingDoDOffice")]
-        public string ControllingDoDOffice { get; set; } = null;
+        public string ControllingDoDOffice { get; set; }
 
         [JsonProperty("pointOfContact")]
-        public string PointOfContact { get; set; } = string.Empty;
+        public string POC { get; set; } = string.Empty;
+
+        [JsonIgnore]
+        public string PointOfContact
+        {
+            get { return POC; }
+            set { POC = value; }
+        }
 
         public string ToJson()
         {
