@@ -6,11 +6,10 @@ using System.Windows.Forms;
 namespace ReRight.UI
 {
     /// <summary>
-    /// The application's only top-level window. Each screen ("page") is an ordinary Form that gets
-    /// embedded in contentPanel, so switching screens never opens, hides, or closes a window.
-    /// A history stack lets the user go back to the previous page.
+    /// The application's top-level window. Each screen is embedded in this window as a form. 
+    /// A history stack is used to recall and return to prior pages. 
     /// </summary>
-    public class HostForm : Form, INavigator
+    public class HostForm : ReRightForm, INavigator
     {
         private const int NavBarHeight = 40;
         private const int BtnWidth = 110;
@@ -34,6 +33,8 @@ namespace ReRight.UI
             DoubleBuffered = true; //Reduces flicker when pages are swapped.
 
             contentPanel.Dock = DockStyle.Fill;
+
+            UiFactory.ApplyTheme(this);
 
             backButton.Text = "< Back";
             backButton.Width = BtnWidth;
