@@ -1,4 +1,5 @@
-﻿using Microsoft.Office.Interop.Word;
+﻿using MaterialSkin.Controls;
+using Microsoft.Office.Interop.Word;
 using ReRight.Core.Enums;
 using System;
 using System.Collections.Generic;
@@ -22,21 +23,26 @@ namespace ReRight.UI
         private FlowLayoutPanel disseminationDetailsPanel;
         private readonly INavigator navigator;
 
+        //Page grid rows
+        private const int TitleRow = 0;
+        private const int CardsRow = 1;
+        private const int FooterRow = 2;
+
         //Keeps track of required information
         private List<Control> reqInfo = new List<Control>();
         private List<Control> sectionReqInfo = new List<Control>();
 
         //Hold inputted information
-        private List<TextBox> officeText = new List<TextBox>();
+        private List<MaterialTextBox2> officeText = new List<MaterialTextBox2>();
         private List<ComboBox> categoryBox = new List<ComboBox>();
         private ComboBox limitedCategoryBox;
-        private List<TextBox> authorizedText = new List<TextBox>();
+        private List<MaterialTextBox2> authorizedText = new List<MaterialTextBox2>();
         private List<ComboBox> countryBox = new List<ComboBox>();
         private ComboBox statementComboBox;
-        private TextBox reasonText;
+        private MaterialTextBox2 reasonText;
         private DateTimePicker determinationDate;
-        private TextBox controllingText;
-        private TextBox pocBox;
+        private MaterialTextBox2 controllingText;
+        private MaterialTextBox2 pocBox;
 
        /* private List<Control> acronymReq = new List<Control>();
         private List<Control> dodReq = new List<Control>();
@@ -50,52 +56,89 @@ namespace ReRight.UI
             InitializeComponent();
             this.navigator = navigator;
             Text = "ReRight | Formatting Information"; 
+            ApplyStyles();
 
-            Panel portionMarkingPanel = new Panel();
-            portionMarkingPanel.AutoSize = true;
-            portionMarkingPanel.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            portionMarkingPanel.Width = 450;
-            portionMarkingPanel.BorderStyle = BorderStyle.FixedSingle;
+            //Portion marking card (built in code, so it uses the factory directly)
+            MaterialCard portionMarkingPanel = UiFactory.SectionCard();
 
-            flowLayoutPanel2.Controls.Add(portionMarkingPanel);
-
-            Label portionlabel = new Label();
-            portionlabel.Text = "Portion Marking";
-            portionlabel.AutoSize = true;
+            MaterialLabel portionlabel = UiFactory.SectionTitle("Portion Marking");
+            portionlabel.Location = new System.Drawing.Point(UiFactory.CardPadding, 22);
             portionMarkingPanel.Controls.Add(portionlabel);
 
-            //Checkbox is visible but currently unusable; this made an ambiguous reference error, so I had to specify
-            System.Windows.Forms.CheckBox portionCheckBox = new System.Windows.Forms.CheckBox();
-            portionCheckBox.AutoSize = true;
-            portionCheckBox.Location = new System.Drawing.Point(120);
+            //Checkbox is visible but currently unusable
+            MaterialCheckbox portionCheckBox = new MaterialCheckbox();
             portionCheckBox.Enabled = false;
-
+            portionCheckBox.Location = new System.Drawing.Point(UiFactory.CardWidth - UiFactory.CardPadding - 40, UiFactory.CardPadding);
             portionMarkingPanel.Controls.Add(portionCheckBox);
 
             flowLayoutPanel2.Controls.Add(portionMarkingPanel);
             flowLayoutPanel2.Controls.SetChildIndex(portionMarkingPanel, 0);
 
-            sectionFlowPanel = new FlowLayoutPanel();
-            sectionFlowPanel.AutoSize = true;
-            sectionFlowPanel.FlowDirection = FlowDirection.TopDown;
-            sectionFlowPanel.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            sectionFlowPanel.AutoScroll = true;
-            sectionFlowPanel.WrapContents = false;
-            sectionFlowPanel.Width = 500;
-
-            flowLayoutPanel2.Controls.Add(sectionFlowPanel);
-
-            flowLayoutPanel2.AutoScroll = true;
-            flowLayoutPanel2.FlowDirection = FlowDirection.TopDown;
-            flowLayoutPanel2.WrapContents = false;
-            flowLayoutPanel2.AutoSize = false;
+            //Holds the Limited Dissemination / Distribution Statement fields, inside that section's card
+            sectionFlowPanel = UiFactory.Stack();
+            sectionFlowPanel.Location = new System.Drawing.Point(UiFactory.CardPadding, 96);
+            panel4.Controls.Add(sectionFlowPanel);
 
             //Preview changes button, need to rename
             button6.Enabled = false;
-            button6.BackColor = Color.Gray;
 
-            flowLayoutPanel2.Controls.Add(sectionFlowPanel);
             AddPOC();
+            BuildPageLayout();
+        }
+
+        //Places the title, the column of cards, and the buttons in one grid, the same way the
+        //Office Select and Document Select pages are laid out. The grid grows with the cards,
+        //so when they are taller than the window the whole page scrolls (AutoScroll is on).
+        private void BuildPageLayout()
+        {
+            TableLayoutPanel grid = UiFactory.ScrollingPageGrid(3);
+
+            //Adding a control to the grid moves it out of the form, where the designer put it.
+            label1.Anchor = AnchorStyles.None; //Centered in its cell
+            label1.Margin = new Padding(0, 0, 0, 24);
+            grid.Controls.Add(label1, 0, TitleRow);
+
+            //The card column sizes itself to its cards instead of scrolling in a fixed box.
+            flowLayoutPanel2.AutoScroll = false;
+            flowLayoutPanel2.AutoSize = true;
+            flowLayoutPanel2.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            flowLayoutPanel2.FlowDirection = FlowDirection.TopDown;
+            flowLayoutPanel2.WrapContents = false;
+            flowLayoutPanel2.Anchor = AnchorStyles.Top; //Top of cell, centered horizontally
+            grid.Controls.Add(flowLayoutPanel2, 0, CardsRow);
+
+            grid.Controls.Add(UiFactory.ButtonRow(CloseButton, button6), 0, FooterRow);
+
+            Controls.Add(grid);
+        }
+
+        //Applies UiFactory styles to the controls laid out in the designer.
+        //The designer decides what each control is and where it goes; UiFactory decides how it looks.
+        private void ApplyStyles()
+        {
+            label1.FontType = MaterialSkin.MaterialSkinManager.fontType.H5;
+
+            foreach (MaterialCard card in new[] { panel1, panel2, panel3, panel4 })
+            {
+                UiFactory.StyleCard(card);
+            }
+
+            foreach (MaterialLabel title in new[] { label2, label3, label4, label5 })
+            {
+                UiFactory.StyleSectionTitle(title);
+            }
+
+            UiFactory.StyleDropdown(comboBox1, "Select One");
+
+            UiFactory.StyleAddBtn(AddOfficeButton);
+            UiFactory.StyleAddBtn(AddCategoryButton);
+
+            //Neither section is chosen yet, so both start outlined
+            UiFactory.SetSelected(AddDisseminationButton, false);
+            UiFactory.SetSelected(AddDistributionStatementButton, false);
+
+            UiFactory.StyleSecondary(CloseButton);
+            UiFactory.StylePrimary(button6);
         }
 
         //Event Handelers
@@ -105,6 +148,8 @@ namespace ReRight.UI
                 return;
 
             activeButton = "Limited";
+            UiFactory.SetSelected(AddDisseminationButton, true);
+            UiFactory.SetSelected(AddDistributionStatementButton, false);
 
             //Clear previous storage
             limitedCategoryBox = null;
@@ -118,33 +163,18 @@ namespace ReRight.UI
             sectionFlowPanel.Controls.Clear();
             sectionReqInfo.Clear();
 
-            Label categoryLabel = new Label();
-            categoryLabel.Text = "Limited Dissemination Category";
-            categoryLabel.AutoSize = true;
-
-            ComboBox categoryBox = new ComboBox();
-            categoryBox.DataSource = Enum.GetValues(typeof(LimitedDissemCategory));
+            //The hint inside the dropdown replaces the separate label; starts with no selection
+            MaterialComboBox categoryBox = UiFactory.Dropdown(typeof(LimitedDissemCategory), "Limited Dissemination Category");
 
             limitedCategoryBox = categoryBox;
 
             sectionReqInfo.Add(categoryBox);
 
-            //Set no selection default
-            categoryBox.SelectedIndex = -1;
-
-            disseminationDetailsPanel = new FlowLayoutPanel();
-            disseminationDetailsPanel.FlowDirection = FlowDirection.TopDown;
-            disseminationDetailsPanel.AutoSize = true;
-            disseminationDetailsPanel.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            disseminationDetailsPanel.WrapContents = false;
-            disseminationDetailsPanel.Width = 450;
-            disseminationDetailsPanel.Height = 350;
-            disseminationDetailsPanel.AutoScroll = false; //may be altered
+            disseminationDetailsPanel = UiFactory.Stack();
 
             //Used to associate separate ComboBoxes with their own FlowLayoutPanel
             categoryBox.Tag = disseminationDetailsPanel;
 
-            sectionFlowPanel.Controls.Add(categoryLabel);
             sectionFlowPanel.Controls.Add(categoryBox);
             sectionFlowPanel.Controls.Add(disseminationDetailsPanel);
 
@@ -173,33 +203,16 @@ namespace ReRight.UI
             {
                 case LimitedDissemCategory.DL_ONLY:
 
-                    Label newLabel = new Label();
-                    newLabel.Text = "Organizations/Individuals Authorized";
-                    newLabel.AutoSize = true;
-
-                    Button newButton = new Button();
-                    newButton.Text = "Add New";
-                    newButton.Width = 200;
+                    MaterialLabel newLabel = UiFactory.FieldLabel("Organizations/Individuals Authorized");
+                    MaterialButton newButton = UiFactory.AddBtn(null);
 
                     detailsPanel.Controls.Add(newLabel);
                     detailsPanel.Controls.Add(newButton);
 
                     newButton.Click += (s, args) =>
                     {
-                        FlowLayoutPanel namePanel = new FlowLayoutPanel();
-                        namePanel.FlowDirection = FlowDirection.LeftToRight;
-                        namePanel.AutoSize = true;
-                        namePanel.WrapContents = false;
-                        namePanel.Width = 400;
-                        namePanel.Height = 40;
-
-                        Label newLabel3 = new Label();
-                        newLabel3.Text = "Name";
-                        newLabel3.AutoSize = true;
-
-                        TextBox newTextBox = new TextBox();
-                        //newTextBox.Text = "Enter Office Name Here";
-                        newTextBox.Width = 200;
+                        FlowLayoutPanel namePanel = UiFactory.InputRow();
+                        MaterialTextBox2 newTextBox = UiFactory.TextField("Name");
 
                         authorizedText.Add(newTextBox);
 
@@ -210,9 +223,7 @@ namespace ReRight.UI
                             UpdatePreviewChanges();
                         };
 
-                        Button xButton = new Button();
-                        xButton.Text = "X";
-                        xButton.AutoSize = true;
+                        MaterialButton xButton = UiFactory.RemoveBtn(null);
 
                         xButton.Click += (s2, args2) =>
                         {
@@ -225,7 +236,6 @@ namespace ReRight.UI
                             UpdatePreviewChanges();
                         };
 
-                        namePanel.Controls.Add(newLabel3);
                         namePanel.Controls.Add(newTextBox);
                         namePanel.Controls.Add(xButton);
 
@@ -241,13 +251,8 @@ namespace ReRight.UI
 
                 case LimitedDissemCategory.REL_TO:
 
-                    Label newLabel2 = new Label();
-                    newLabel2.Text = "Countries Released To";
-                    newLabel2.AutoSize = true;
-
-                    Button newButton2 = new Button();
-                    newButton2.Text = "Add New";
-                    newButton2.Width = 200;
+                    MaterialLabel newLabel2 = UiFactory.FieldLabel("Countries Released To");
+                    MaterialButton newButton2 = UiFactory.AddBtn(null);
 
                     //Add to panel
                     detailsPanel.Controls.Add(newLabel2);
@@ -255,19 +260,8 @@ namespace ReRight.UI
 
                     newButton2.Click += (s, args) =>
                     {
-                        FlowLayoutPanel countryPanel = new FlowLayoutPanel();
-                        countryPanel.FlowDirection = FlowDirection.LeftToRight;
-                        countryPanel.AutoSize = true;
-                        countryPanel.WrapContents = false;
-                        countryPanel.Width = 400;
-                        countryPanel.Height = 40;
-
-                        Label newLabel4 = new Label();
-                        newLabel4.Text = "Country Code";
-                        newLabel4.AutoSize = true;
-
-                        ComboBox newComboBox = new ComboBox();
-                        newComboBox.DataSource = Enum.GetValues(typeof(CountryCode));
+                        FlowLayoutPanel countryPanel = UiFactory.InputRow();
+                        MaterialComboBox newComboBox = UiFactory.Dropdown(typeof(CountryCode), "Country Code");
 
                         countryBox.Add(newComboBox);
 
@@ -278,8 +272,7 @@ namespace ReRight.UI
                             UpdatePreviewChanges();
                         };
 
-                        Button ridButton = new Button();
-                        ridButton.Text = "X";
+                        MaterialButton ridButton = UiFactory.RemoveBtn(null);
 
                         ridButton.Click += (s2, args2) =>
                         {
@@ -292,7 +285,6 @@ namespace ReRight.UI
                             UpdatePreviewChanges();
                         };
 
-                        countryPanel.Controls.Add(newLabel4);
                         countryPanel.Controls.Add(newComboBox);
                         countryPanel.Controls.Add(ridButton);
 
@@ -300,9 +292,6 @@ namespace ReRight.UI
 
                         //Places Country Codes directly below Countries
                         detailsPanel.Controls.SetChildIndex(countryPanel, detailsPanel.Controls.GetChildIndex(newButton2) + 1);
-
-                        newComboBox.SelectedIndex = -1;
-                        newComboBox.Text = "Select One";
 
                         UpdatePreviewChanges();
                     };
@@ -321,6 +310,8 @@ namespace ReRight.UI
                 return;
 
             activeButton = "Distribution";
+            UiFactory.SetSelected(AddDistributionStatementButton, true);
+            UiFactory.SetSelected(AddDisseminationButton, false);
 
             //Clear previous storage
             limitedCategoryBox = null;
@@ -334,52 +325,21 @@ namespace ReRight.UI
             sectionFlowPanel.Controls.Clear();
             sectionReqInfo.Clear();
 
-            Label statementLabel = new Label();
-            statementLabel.Text = "Distribution Statement Type";
-            statementLabel.AutoSize = true;
-
-            ComboBox statementBox = new ComboBox();
-            statementBox.DataSource = Enum.GetValues(typeof(DistributionStatementType));
+            MaterialComboBox statementBox = UiFactory.Dropdown(typeof(DistributionStatementType), "Distribution Statement Type");
 
             statementComboBox = statementBox;
 
             sectionReqInfo.Add(statementBox);
 
-            sectionFlowPanel.Controls.Add(statementLabel);
             sectionFlowPanel.Controls.Add(statementBox);
 
-            statementDetailsPanel = new FlowLayoutPanel();
-            statementDetailsPanel.AutoSize = true;
-            statementDetailsPanel.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            statementDetailsPanel.FlowDirection = FlowDirection.TopDown;
-            statementDetailsPanel.WrapContents = false;
-            statementDetailsPanel.Width = 350;
+            statementDetailsPanel = UiFactory.Stack();
 
             sectionFlowPanel.Controls.Add(statementDetailsPanel);
 
-            statementBox.SelectedIndex = -1;
-            statementBox.Text = "Select One";
             statementBox.SelectedIndexChanged += StatementBox_SelectedIndexChanged;
 
             UpdatePreviewChanges();
-        }
-
-        //Handles fullscreening, keeps info in the middle
-        private void FormattingInfo_Resize(object sender, EventArgs e)
-        {
-            flowLayoutPanel2.Left = (this.ClientSize.Width - flowLayoutPanel2.Width) / 2;
-            flowLayoutPanel2.Top = (this.ClientSize.Height - flowLayoutPanel2.Height) / 2;
-
-            int gap = 30;
-            int width = CloseButton.Width + button6.Width + gap;
-
-            CloseButton.Left = (this.ClientSize.Width - width) / 2;
-            button6.Left = CloseButton.Right + gap;
-            CloseButton.Top = flowLayoutPanel2.Bottom + 30;
-            button6.Top = CloseButton.Top;
-
-            label1.Left = (this.ClientSize.Width - label1.Width) / 2;
-            label1.Top = flowLayoutPanel2.Top - label1.Height - 30;
         }
 
         private void StatementBox_SelectedIndexChanged(object sender, EventArgs e)
@@ -404,13 +364,7 @@ namespace ReRight.UI
                 case DistributionStatementType.D:
                 case DistributionStatementType.E:
 
-                    Label nameLabel = new Label();
-                    nameLabel.Text = "Reason";
-                    nameLabel.AutoSize = true;
-
-                    TextBox nameBox = new TextBox();
-                    //nameBox.Text = "Enter Reason Here";
-                    nameBox.Width = 200;
+                    MaterialTextBox2 nameBox = UiFactory.TextField("Reason");
 
                     reasonText = nameBox;
 
@@ -421,31 +375,17 @@ namespace ReRight.UI
                         UpdatePreviewChanges();
                     };
 
-                    statementDetailsPanel.Controls.Add(nameLabel);
                     statementDetailsPanel.Controls.Add(nameBox);
 
-                    Label dateLabel = new Label();
-                    dateLabel.Text = "Date of Determination";
-                    dateLabel.AutoSize = true;
-
-                    DateTimePicker datePicker = new DateTimePicker();
-                    datePicker.Format = DateTimePickerFormat.Custom;
-                    datePicker.CustomFormat = "MM/dd/yyyy";
-                    datePicker.Width = 200;
-                    datePicker.Height = 30;
+                    MaterialLabel dateLabel = UiFactory.FieldLabel("Date of Determination");
+                    DateTimePicker datePicker = UiFactory.DateField();
 
                     determinationDate = datePicker;
 
                     statementDetailsPanel.Controls.Add(dateLabel);
                     statementDetailsPanel.Controls.Add(datePicker);
 
-                    Label controllingLabel = new Label();
-                    controllingLabel.Text = "Controlling DoD Office";
-                    controllingLabel.AutoSize = true;
-
-                    TextBox controllingBox = new TextBox();
-                    //controllingBox.Text = "Enter Controlling DoD Office Here";
-                    controllingBox.Width = 200;
+                    MaterialTextBox2 controllingBox = UiFactory.TextField("Controlling DoD Office");
 
                     controllingText = controllingBox;
 
@@ -456,32 +396,20 @@ namespace ReRight.UI
                         UpdatePreviewChanges();
                     };
 
-                    statementDetailsPanel.Controls.Add(controllingLabel);
                     statementDetailsPanel.Controls.Add(controllingBox);
 
                     break;
                 case DistributionStatementType.F:
 
-                    Label fDateLabel = new Label();
-                    fDateLabel.Text = "Date of Determination";
-                    fDateLabel.AutoSize = true;
-
-                    DateTimePicker fDatePicker = new DateTimePicker();
-                    fDatePicker.Format = DateTimePickerFormat.Custom;
-                    fDatePicker.CustomFormat = "MM/dd/yyyy";
-                    fDatePicker.Width = 200;
-                    fDatePicker.Height = 30;
+                    MaterialLabel fDateLabel = UiFactory.FieldLabel("Date of Determination");
+                    DateTimePicker fDatePicker = UiFactory.DateField();
 
                     determinationDate = fDatePicker;
 
                     statementDetailsPanel.Controls.Add(fDateLabel);
                     statementDetailsPanel.Controls.Add(fDatePicker);
 
-                    Label fOfficeLabel = new Label();
-                    fOfficeLabel.Text = "Controlling DoD Office";
-                    fOfficeLabel.AutoSize = true;
-
-                    TextBox fOfficeBox = new TextBox();
+                    MaterialTextBox2 fOfficeBox = UiFactory.TextField("Controlling DoD Office");
 
                     controllingText = fOfficeBox;
 
@@ -492,7 +420,6 @@ namespace ReRight.UI
                         UpdatePreviewChanges();
                     };
 
-                    statementDetailsPanel.Controls.Add(fOfficeLabel);
                     statementDetailsPanel.Controls.Add(fOfficeBox);
                     break;
             }
@@ -502,23 +429,8 @@ namespace ReRight.UI
 
         private void AddOfficeButton_Click(object sender, EventArgs e)
         {
-            FlowLayoutPanel namePanel = new FlowLayoutPanel();
-
-            namePanel.FlowDirection = FlowDirection.LeftToRight;
-            namePanel.AutoSize = true;
-            namePanel.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            namePanel.WrapContents = false;
-            namePanel.Margin = new Padding(5);
-
-            Label nameLabel = new Label();
-            nameLabel.Text = "Office Name";
-            nameLabel.AutoSize = true;
-            nameLabel.Margin = new Padding(5);
-
-            TextBox nameBox = new TextBox();
-            nameBox.Width = 200;
-            nameBox.Margin = new Padding(5);
-            //nameBox.Text = "Enter Office Name";
+            FlowLayoutPanel namePanel = UiFactory.InputRow();
+            MaterialTextBox2 nameBox = UiFactory.TextField("Office Name");
 
             officeText.Add(nameBox);
 
@@ -529,9 +441,7 @@ namespace ReRight.UI
                 UpdatePreviewChanges();
             };
 
-            Button ridButton = new Button();
-            ridButton.Text = "X";
-            ridButton.AutoSize = true;
+            MaterialButton ridButton = UiFactory.RemoveBtn(null);
 
             ridButton.Click += (s2, args2) =>
             {
@@ -544,7 +454,6 @@ namespace ReRight.UI
                 UpdatePreviewChanges();
             };
 
-            namePanel.Controls.Add(nameLabel);
             namePanel.Controls.Add(nameBox);
             namePanel.Controls.Add(ridButton);
 
@@ -555,24 +464,8 @@ namespace ReRight.UI
 
         private void AddCategoryButton_Click(object sender, EventArgs e)
         {
-            FlowLayoutPanel catPanel = new FlowLayoutPanel();
-
-            catPanel.FlowDirection = FlowDirection.LeftToRight;
-            catPanel.AutoSize = true;
-            catPanel.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            catPanel.WrapContents = false;
-            catPanel.Margin = new Padding(5);
-
-            Label catLabel = new Label();
-            catLabel.Text = "Category";
-            catLabel.AutoSize = true;
-            catLabel.Margin = new Padding(5);
-
-            ComboBox catBox = new ComboBox();
-            catBox.Width = 200;
-            catBox.Margin = new Padding(5);
-            catBox.DataSource = Enum.GetValues(typeof(CuiCategory));
-            catBox.SelectedIndex = -1;
+            FlowLayoutPanel catPanel = UiFactory.InputRow();
+            MaterialComboBox catBox = UiFactory.Dropdown(typeof(CuiCategory), "Category");
 
             categoryBox.Add(catBox);
 
@@ -583,9 +476,7 @@ namespace ReRight.UI
                 UpdatePreviewChanges();
             };
 
-            Button ridButton = new Button();
-            ridButton.Text = "X";
-            ridButton.AutoSize = true;
+            MaterialButton ridButton = UiFactory.RemoveBtn(null);
 
             ridButton.Click += (s2, args2) =>
             {
@@ -603,7 +494,6 @@ namespace ReRight.UI
                 UpdatePreviewChanges();
             };
 
-            catPanel.Controls.Add(catLabel);
             catPanel.Controls.Add(catBox);
             catPanel.Controls.Add(ridButton);
 
@@ -624,7 +514,7 @@ namespace ReRight.UI
         {
             foreach (Control info in information)
             {
-                if (info is TextBox)
+                if (info is MaterialTextBox2)
                 {
                     if (info.Text == "")
                     {
@@ -676,13 +566,11 @@ namespace ReRight.UI
         {
             if (CheckReqInfo(reqInfo) && CheckReqInfo(sectionReqInfo))
             {
-                button6.Enabled = true;
-                button6.BackColor = Color.Green;
+                button6.Enabled = true; //Material buttons show enabled/disabled themselves
             }
             else
             {
                 button6.Enabled = false;
-                button6.BackColor = Color.Gray;
             }
         }
 
@@ -703,7 +591,7 @@ namespace ReRight.UI
             data.POC = pocBox.Text.Trim();
 
             //office names
-            foreach (TextBox box in officeText)
+            foreach (MaterialTextBox2 box in officeText)
             {
                 data.OfficeSendingDoc.Add(box.Text.Trim());
             }
@@ -728,7 +616,7 @@ namespace ReRight.UI
                     {
                         data.OrganizationsAuthorized = new List<string>(); //check if ok
 
-                        foreach (TextBox box in authorizedText)
+                        foreach (MaterialTextBox2 box in authorizedText)
                         {
                             data.OrganizationsAuthorized.Add(box.Text.Trim());
                         }
@@ -779,18 +667,15 @@ namespace ReRight.UI
 
         private void AddPOC() 
         {
-            //Made it's own panel to keep it from sticking to the bottom of the form
-            FlowLayoutPanel pocPanel = new FlowLayoutPanel();
-            pocPanel.FlowDirection = FlowDirection.LeftToRight;
-            pocPanel.AutoSize = true;
-            pocPanel.WrapContents = false;
+            //Its own card, laid out like the Acronym card: title on the left, field on the right
+            MaterialCard pocPanel = UiFactory.SectionCard();
 
-            Label pocLabel = new Label();
-            pocLabel.Text = "POC";
-            pocLabel.AutoSize = true;
+            MaterialLabel pocLabel = UiFactory.SectionTitle("POC");
+            pocLabel.Location = new System.Drawing.Point(UiFactory.CardPadding, 22);
 
-            TextBox pocBox = new TextBox();
-            pocBox.Width = 200;
+            //Assigns the field (not a new local variable), so CollectFormattingData can read it
+            pocBox = UiFactory.TextField("Point of contact");
+            pocBox.Location = new System.Drawing.Point(UiFactory.CardWidth - UiFactory.CardPadding - pocBox.Width, UiFactory.CardPadding);
 
             pocBox.TextChanged += (sender, e) =>
             {
