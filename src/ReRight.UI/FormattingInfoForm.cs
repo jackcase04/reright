@@ -127,6 +127,7 @@ namespace ReRight.UI
             flowLayoutPanel3.Controls.Clear();
             flowLayoutPanel4.Controls.Clear();
             sectionFlowPanel.Controls.Clear();
+            if (disseminationDetailsPanel != null)
             disseminationDetailsPanel.Controls.Clear();
 
             // Reset main panel states
@@ -209,7 +210,9 @@ namespace ReRight.UI
             //TODO Fix This.
             if (Index >= 0 && Enum.IsDefined(typeof(CuiCategory), Index))
             {
-                catBox.SelectedItem = (CuiCategory)Index;
+                var item = catBox.Items.Cast<CuiCategory>().FirstOrDefault(c => (int)c == Index);
+                catBox.SelectedItem = item;
+
             }
             else
             {
@@ -876,8 +879,10 @@ namespace ReRight.UI
                 {
                     data = json.LoadFromPath(openFileDialog.FileName);
 
+                    //Clear Form
+                    ClearStorage();
                     // Load Template into Form Text Locations
-
+                    
                     // Acronym
                     comboBox1.Text = data.Acronym;
                     // Office Sending Doc
@@ -891,7 +896,7 @@ namespace ReRight.UI
                         int value = Convert.ToInt32(category);
                         AddCategoryBox(value);
                     }
-                    //Country Codes
+                    //Country Codes 
 
                 }
                 catch (JsonException ex)
