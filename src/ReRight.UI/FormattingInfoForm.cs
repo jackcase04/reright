@@ -107,7 +107,30 @@ namespace ReRight.UI
 
         private void ClearStorage() // Clear all fields
         {
+            // Clear dynamic control references
+            officeText.Clear();
+            categoryBox.Clear();
+            authorizedText.Clear();
+            countryBox.Clear();
+            reqInfo.Clear();
+            sectionReqInfo.Clear();
 
+            // Reset fields
+            limitedCategoryBox = null;
+            statementComboBox = null;
+            reasonText = null;
+            determinationDate = null;
+            controllingText = null;
+            activeButton = string.Empty;
+
+            // Clear UI components
+            flowLayoutPanel3.Controls.Clear();
+            flowLayoutPanel4.Controls.Clear();
+            sectionFlowPanel.Controls.Clear();
+            disseminationDetailsPanel.Controls.Clear();
+
+            // Reset main panel states
+            UpdatePreviewChanges();
         }
 
         private void AddOfficeNameBox(string Text = null)
