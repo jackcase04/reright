@@ -47,9 +47,10 @@ namespace ReRight.UI
          private List<Control> pocReq = new List<Control>();
         */
 
-        //Constructor
-        JSONHandler json = new JSONHandler();
+        JSONHandler json = new JSONHandler(); // Serializes and Unserializes JSON for saving and loading
         Button loadTemplateButton = new Button(); // US7
+
+        //Constructor
         public FormattingInfoForm(INavigator navigator)
         {
             InitializeComponent();

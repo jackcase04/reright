@@ -1,6 +1,5 @@
 using ReRight.UI;
 using System.Windows.Forms;
-using System;
 
 class Program
 {
