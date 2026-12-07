@@ -47,6 +47,8 @@
             this.comboBox1 = new System.Windows.Forms.ComboBox();
             this.flowLayoutPanel3 = new System.Windows.Forms.FlowLayoutPanel();
             this.flowLayoutPanel4 = new System.Windows.Forms.FlowLayoutPanel();
+            this.LoadTemplateButton = new MaterialSkin.Controls.MaterialButton();
+            this.SaveTemplateButton = new MaterialSkin.Controls.MaterialButton();
             this.panel4.SuspendLayout();
             this.panel3.SuspendLayout();
             this.panel2.SuspendLayout();
@@ -59,7 +61,7 @@
             this.label1.BackColor = System.Drawing.SystemColors.HotTrack;
             this.label1.Font = new System.Drawing.Font("Microsoft Sans Serif", 20F);
             this.label1.ForeColor = System.Drawing.SystemColors.ControlLightLight;
-            this.label1.Location = new System.Drawing.Point(278, 9);
+            this.label1.Location = new System.Drawing.Point(301, 9);
             this.label1.Name = "label1";
             this.label1.Size = new System.Drawing.Size(681, 69);
             this.label1.TabIndex = 1;
@@ -114,7 +116,7 @@
             this.label5.AutoSize = true;
             this.label5.Location = new System.Drawing.Point(61, 14);
             this.label5.Name = "label5";
-            this.label5.Size = new System.Drawing.Size(320, 18);
+            this.label5.Size = new System.Drawing.Size(399, 24);
             this.label5.TabIndex = 0;
             this.label5.Text = "Limited Dissemination or Distribution Statement";
             // 
@@ -184,7 +186,7 @@
             this.CloseButton.Anchor = System.Windows.Forms.AnchorStyles.None;
             this.CloseButton.BackColor = System.Drawing.Color.Red;
             this.CloseButton.ForeColor = System.Drawing.SystemColors.ButtonHighlight;
-            this.CloseButton.Location = new System.Drawing.Point(377, 544);
+            this.CloseButton.Location = new System.Drawing.Point(400, 544);
             this.CloseButton.Name = "CloseButton";
             this.CloseButton.Size = new System.Drawing.Size(206, 47);
             this.CloseButton.TabIndex = 3;
@@ -196,7 +198,7 @@
             // 
             this.button6.Anchor = System.Windows.Forms.AnchorStyles.None;
             this.button6.Enabled = false;
-            this.button6.Location = new System.Drawing.Point(607, 544);
+            this.button6.Location = new System.Drawing.Point(630, 544);
             this.button6.Name = "button6";
             this.button6.Size = new System.Drawing.Size(218, 47);
             this.button6.TabIndex = 4;
@@ -215,7 +217,7 @@
             this.flowLayoutPanel2.Controls.Add(this.flowLayoutPanel4);
             this.flowLayoutPanel2.Controls.Add(this.panel4);
             this.flowLayoutPanel2.FlowDirection = System.Windows.Forms.FlowDirection.TopDown;
-            this.flowLayoutPanel2.Location = new System.Drawing.Point(284, 131);
+            this.flowLayoutPanel2.Location = new System.Drawing.Point(307, 131);
             this.flowLayoutPanel2.Name = "flowLayoutPanel2";
             this.flowLayoutPanel2.Size = new System.Drawing.Size(675, 345);
             this.flowLayoutPanel2.TabIndex = 8;
@@ -239,7 +241,7 @@
             "SECRET"});
             this.comboBox1.Location = new System.Drawing.Point(359, 16);
             this.comboBox1.Name = "comboBox1";
-            this.comboBox1.Size = new System.Drawing.Size(121, 26);
+            this.comboBox1.Size = new System.Drawing.Size(121, 30);
             this.comboBox1.TabIndex = 9;
             this.comboBox1.Text = "Select One";
             // 
@@ -267,19 +269,61 @@
             this.flowLayoutPanel4.TabIndex = 10;
             this.flowLayoutPanel4.WrapContents = false;
             // 
-            // FormattingInfo
+            // LoadTemplateButton
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(9F, 18F);
+            this.LoadTemplateButton.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.LoadTemplateButton.Density = MaterialSkin.Controls.MaterialButton.MaterialButtonDensity.Default;
+            this.LoadTemplateButton.Depth = 0;
+            this.LoadTemplateButton.HighEmphasis = true;
+            this.LoadTemplateButton.Icon = null;
+            this.LoadTemplateButton.Location = new System.Drawing.Point(13, 9);
+            this.LoadTemplateButton.Margin = new System.Windows.Forms.Padding(4, 6, 4, 6);
+            this.LoadTemplateButton.MouseState = MaterialSkin.MouseState.HOVER;
+            this.LoadTemplateButton.Name = "LoadTemplateButton";
+            this.LoadTemplateButton.NoAccentTextColor = System.Drawing.Color.Empty;
+            this.LoadTemplateButton.Size = new System.Drawing.Size(137, 36);
+            this.LoadTemplateButton.TabIndex = 9;
+            this.LoadTemplateButton.Text = "Load Template";
+            this.LoadTemplateButton.Type = MaterialSkin.Controls.MaterialButton.MaterialButtonType.Contained;
+            this.LoadTemplateButton.UseAccentColor = false;
+            this.LoadTemplateButton.UseVisualStyleBackColor = true;
+            this.LoadTemplateButton.Click += new System.EventHandler(this.LoadTemplateButton_Click);
+            // 
+            // SaveTemplateButton
+            // 
+            this.SaveTemplateButton.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.SaveTemplateButton.Density = MaterialSkin.Controls.MaterialButton.MaterialButtonDensity.Default;
+            this.SaveTemplateButton.Depth = 0;
+            this.SaveTemplateButton.HighEmphasis = true;
+            this.SaveTemplateButton.Icon = null;
+            this.SaveTemplateButton.Location = new System.Drawing.Point(158, 9);
+            this.SaveTemplateButton.Margin = new System.Windows.Forms.Padding(4, 6, 4, 6);
+            this.SaveTemplateButton.MouseState = MaterialSkin.MouseState.HOVER;
+            this.SaveTemplateButton.Name = "SaveTemplateButton";
+            this.SaveTemplateButton.NoAccentTextColor = System.Drawing.Color.Empty;
+            this.SaveTemplateButton.Size = new System.Drawing.Size(136, 36);
+            this.SaveTemplateButton.TabIndex = 10;
+            this.SaveTemplateButton.Text = "Save Template";
+            this.SaveTemplateButton.Type = MaterialSkin.Controls.MaterialButton.MaterialButtonType.Contained;
+            this.SaveTemplateButton.UseAccentColor = false;
+            this.SaveTemplateButton.UseVisualStyleBackColor = true;
+            this.SaveTemplateButton.Click += new System.EventHandler(this.SaveTemplateButton_Click);
+            // 
+            // FormattingInfoForm
+            // 
+            this.AutoScaleDimensions = new System.Drawing.SizeF(10F, 22F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.AutoScroll = true;
             this.ClientSize = new System.Drawing.Size(1207, 709);
+            this.Controls.Add(this.SaveTemplateButton);
+            this.Controls.Add(this.LoadTemplateButton);
             this.Controls.Add(this.flowLayoutPanel2);
             this.Controls.Add(this.button6);
             this.Controls.Add(this.CloseButton);
             this.Controls.Add(this.label1);
             this.Font = new System.Drawing.Font("Microsoft Sans Serif", 11F);
             this.Margin = new System.Windows.Forms.Padding(4);
-            this.Name = "FormattingInfo";
+            this.Name = "FormattingInfoForm";
             this.Text = "Form1";
             this.Resize += new System.EventHandler(this.FormattingInfo_Resize);
             this.panel4.ResumeLayout(false);
@@ -314,5 +358,7 @@
         private System.Windows.Forms.ComboBox comboBox1;
         private System.Windows.Forms.FlowLayoutPanel flowLayoutPanel3;
         private System.Windows.Forms.FlowLayoutPanel flowLayoutPanel4;
+        private MaterialSkin.Controls.MaterialButton LoadTemplateButton;
+        private MaterialSkin.Controls.MaterialButton SaveTemplateButton;
     }
 }

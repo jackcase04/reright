@@ -47,9 +47,9 @@ namespace ReRight.UI
          private List<Control> pocReq = new List<Control>();
         */
 
+        JSONHandler json = new JSONHandler(); // Serializes and Unserializes JSON for saving and loading
+
         //Constructor
-        JSONHandler json = new JSONHandler();
-        Button loadTemplateButton = new Button(); // US7
         public FormattingInfoForm(INavigator navigator)
         {
             InitializeComponent();
@@ -101,6 +101,136 @@ namespace ReRight.UI
 
             flowLayoutPanel2.Controls.Add(sectionFlowPanel);
             AddPOC();
+
+            LoadTemplateButton.Click += LoadTemplateButton_Click;
+        }
+
+        private void ClearStorage() // Clear all fields
+        {
+
+        }
+
+        private void AddOfficeNameBox(string Text = null)
+        {
+            FlowLayoutPanel namePanel = new FlowLayoutPanel();
+
+            namePanel.FlowDirection = FlowDirection.LeftToRight;
+            namePanel.AutoSize = true;
+            namePanel.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            namePanel.WrapContents = false;
+            namePanel.Margin = new Padding(5);
+
+            Label nameLabel = new Label();
+            nameLabel.Text = "Office Name";
+            nameLabel.AutoSize = true;
+            nameLabel.Margin = new Padding(5);
+
+            TextBox nameBox = new TextBox();
+            nameBox.Width = 200;
+            nameBox.Margin = new Padding(5);
+            nameBox.Text = Text;
+
+            officeText.Add(nameBox);
+
+            reqInfo.Add(nameBox);
+
+            nameBox.TextChanged += (s, args) =>
+            {
+                UpdatePreviewChanges();
+            };
+
+            Button ridButton = new Button();
+            ridButton.Text = "X";
+            ridButton.AutoSize = true;
+
+            ridButton.Click += (s2, args2) =>
+            {
+                officeText.Remove(nameBox);
+                reqInfo.Remove(nameBox);
+
+                flowLayoutPanel3.Controls.Remove(namePanel);
+                namePanel.Dispose();
+
+                UpdatePreviewChanges();
+            };
+
+            namePanel.Controls.Add(nameLabel);
+            namePanel.Controls.Add(nameBox);
+            namePanel.Controls.Add(ridButton);
+
+            flowLayoutPanel3.Controls.Add(namePanel);
+
+            UpdatePreviewChanges();
+        }
+
+        private void AddCategoryBox(int Index = -1)
+        {
+            FlowLayoutPanel catPanel = new FlowLayoutPanel();
+
+            catPanel.FlowDirection = FlowDirection.LeftToRight;
+            catPanel.AutoSize = true;
+            catPanel.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            catPanel.WrapContents = false;
+            catPanel.Margin = new Padding(5);
+
+            Label catLabel = new Label();
+            catLabel.Text = "Category";
+            catLabel.AutoSize = true;
+            catLabel.Margin = new Padding(5);
+
+            ComboBox catBox = new ComboBox();
+            catBox.Width = 200;
+            catBox.Margin = new Padding(5);
+            catBox.DataSource = Enum.GetValues(typeof(CuiCategory));
+
+            //TODO Fix This.
+            if (Index >= 0 && Enum.IsDefined(typeof(CuiCategory), Index))
+            {
+                catBox.SelectedItem = (CuiCategory)Index;
+            }
+            else
+            {
+                catBox.SelectedIndex = -1;
+            }
+
+            categoryBox.Add(catBox);
+
+            reqInfo.Add(catBox);
+
+            catBox.SelectedIndexChanged += (s, args) =>
+            {
+                UpdatePreviewChanges();
+            };
+
+            Button ridButton = new Button();
+            ridButton.Text = "X";
+            ridButton.AutoSize = true;
+
+            ridButton.Click += (s2, args2) =>
+            {
+                categoryBox.Remove(catBox);
+                reqInfo.Remove(catBox);
+
+                flowLayoutPanel4.Controls.Remove(catPanel);
+                catPanel.Dispose();
+
+                if (flowLayoutPanel4.Controls.Count == 0)
+                {
+                    flowLayoutPanel4.Visible = false;
+                }
+
+                UpdatePreviewChanges();
+            };
+
+            catPanel.Controls.Add(catLabel);
+            catPanel.Controls.Add(catBox);
+            catPanel.Controls.Add(ridButton);
+
+            flowLayoutPanel4.Controls.Add(catPanel);
+
+            flowLayoutPanel4.Visible = true;
+
+            UpdatePreviewChanges();
         }
 
         //Event Handelers
@@ -507,116 +637,13 @@ namespace ReRight.UI
 
         private void AddOfficeButton_Click(object sender, EventArgs e)
         {
-            FlowLayoutPanel namePanel = new FlowLayoutPanel();
-
-            namePanel.FlowDirection = FlowDirection.LeftToRight;
-            namePanel.AutoSize = true;
-            namePanel.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            namePanel.WrapContents = false;
-            namePanel.Margin = new Padding(5);
-
-            Label nameLabel = new Label();
-            nameLabel.Text = "Office Name";
-            nameLabel.AutoSize = true;
-            nameLabel.Margin = new Padding(5);
-
-            TextBox nameBox = new TextBox();
-            nameBox.Width = 200;
-            nameBox.Margin = new Padding(5);
-            //nameBox.Text = "Enter Office Name";
-
-            officeText.Add(nameBox);
-
-            reqInfo.Add(nameBox);
-
-            nameBox.TextChanged += (s, args) =>
-            {
-                UpdatePreviewChanges();
-            };
-
-            Button ridButton = new Button();
-            ridButton.Text = "X";
-            ridButton.AutoSize = true;
-
-            ridButton.Click += (s2, args2) =>
-            {
-                officeText.Remove(nameBox);
-                reqInfo.Remove(nameBox);
-
-                flowLayoutPanel3.Controls.Remove(namePanel);
-                namePanel.Dispose();
-
-                UpdatePreviewChanges();
-            };
-
-            namePanel.Controls.Add(nameLabel);
-            namePanel.Controls.Add(nameBox);
-            namePanel.Controls.Add(ridButton);
-
-            flowLayoutPanel3.Controls.Add(namePanel);
-
-            UpdatePreviewChanges();
+            AddOfficeNameBox();
         }
+
 
         private void AddCategoryButton_Click(object sender, EventArgs e)
         {
-            FlowLayoutPanel catPanel = new FlowLayoutPanel();
-
-            catPanel.FlowDirection = FlowDirection.LeftToRight;
-            catPanel.AutoSize = true;
-            catPanel.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            catPanel.WrapContents = false;
-            catPanel.Margin = new Padding(5);
-
-            Label catLabel = new Label();
-            catLabel.Text = "Category";
-            catLabel.AutoSize = true;
-            catLabel.Margin = new Padding(5);
-
-            ComboBox catBox = new ComboBox();
-            catBox.Width = 200;
-            catBox.Margin = new Padding(5);
-            catBox.DataSource = Enum.GetValues(typeof(CuiCategory));
-            catBox.SelectedIndex = -1;
-
-            categoryBox.Add(catBox);
-
-            reqInfo.Add(catBox);
-
-            catBox.SelectedIndexChanged += (s, args) =>
-            {
-                UpdatePreviewChanges();
-            };
-
-            Button ridButton = new Button();
-            ridButton.Text = "X";
-            ridButton.AutoSize = true;
-
-            ridButton.Click += (s2, args2) =>
-            {
-                categoryBox.Remove(catBox);
-                reqInfo.Remove(catBox);
-
-                flowLayoutPanel4.Controls.Remove(catPanel);
-                catPanel.Dispose();
-
-                if (flowLayoutPanel4.Controls.Count == 0)
-                {
-                    flowLayoutPanel4.Visible = false;
-                }
-
-                UpdatePreviewChanges();
-            };
-
-            catPanel.Controls.Add(catLabel);
-            catPanel.Controls.Add(catBox);
-            catPanel.Controls.Add(ridButton);
-
-            flowLayoutPanel4.Controls.Add(catPanel);
-
-            flowLayoutPanel4.Visible = true;
-
-            UpdatePreviewChanges();
+            AddCategoryBox();
         }
 
         private void CloseButton_Click(object sender, EventArgs e)
@@ -705,7 +732,7 @@ namespace ReRight.UI
             SavedFormattingInformation data = new SavedFormattingInformation();
 
             data.Acronym = comboBox1.Text;
-            data.POC = pocBox.Text.Trim();
+            //data.POC = pocBox.Text.Trim();
 
             //office names
             foreach (TextBox box in officeText)
@@ -810,7 +837,7 @@ namespace ReRight.UI
             flowLayoutPanel2.Controls.Add(pocPanel);
         }
 
-        private SavedFormattingInformation LoadTemplateButton_Clicked(object sender, EventArgs e)
+        private void LoadTemplateButton_Click(object sender, EventArgs e)
         {
             SavedFormattingInformation data = new SavedFormattingInformation();
             OpenFileDialog openFileDialog = new OpenFileDialog
@@ -824,9 +851,25 @@ namespace ReRight.UI
                 // Possibly perform check to see if current formattingInfo is saved, part of US6
                 try
                 {
-                    json.LoadFromPath(openFileDialog.FileName);
-                    data = json.Get();
-                    return data;
+                    data = json.LoadFromPath(openFileDialog.FileName);
+
+                    // Load Template into Form Text Locations
+
+                    // Acronym
+                    comboBox1.Text = data.Acronym;
+                    // Office Sending Doc
+                    foreach (string doc in data.OfficeSendingDoc)
+                    {
+                        AddOfficeNameBox(doc);
+                    }
+                    // CUI Categories
+                    foreach (Enum category in data.CuiCategories)
+                    {
+                        int value = Convert.ToInt32(category);
+                        AddCategoryBox(value);
+                    }
+                    //Country Codes
+
                 }
                 catch (JsonException ex)
                 {
@@ -841,10 +884,19 @@ namespace ReRight.UI
                 }
 
             }
-
-            return CollectFormattingData();
         }
 
+        private void SaveTemplateButton_Click(object sender, EventArgs e)
+        {
+            SaveFileDialog saveFile = new SaveFileDialog()
+            {
+                Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
+            };
 
+            if (saveFile.ShowDialog() == DialogResult.OK)
+            {
+                json.SaveToPath(CollectFormattingData(), saveFile.FileName);
+            }
+        }
     }
 }

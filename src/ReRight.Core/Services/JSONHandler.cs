@@ -62,19 +62,22 @@ namespace ReRight.Core.Services
             return this.formattingInfo;
         }
 
-        public void LoadFromPath(string filePath)
+        public FormattingInfo LoadFromPath(string filePath)
         {
+            // load from path, then return
             this.JSONObj = File.ReadAllText(filePath);
             Deserialize();
             this.filePath = filePath;
+            return this.formattingInfo;
         }
 
-
-        /*
-         * TODO
-         * Create function to write .json file somewhere
-         *      This would be apart of US6 I belive
-         */
+        public void SaveToPath(FormattingInfo f, string filePath)
+        {
+            // Set first, then serialize, then write to file
+            this.formattingInfo = f;
+            Serialize();
+            File.WriteAllText(filePath, this.JSONObj);
+        }
         
     }
 }
