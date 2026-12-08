@@ -7,6 +7,7 @@ using System.Data;
 using System.Drawing;
 using System.Drawing.Text;
 using System.Linq;
+using System.Runtime.Remoting.Channels;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -38,14 +39,8 @@ namespace ReRight.UI
         private TextBox controllingText;
         private TextBox pocBox;
 
-       /* private List<Control> acronymReq = new List<Control>();
-        private List<Control> dodReq = new List<Control>();
-        private List<Control> cuiReq = new List<Control>();
-        private List<Control> pocReq = new List<Control>();
-       */
-
-        //Constructor
-        public FormattingInfoForm(INavigator navigator)
+    //Constructor
+    public FormattingInfoForm(INavigator navigator)
         {
             InitializeComponent();
             this.navigator = navigator;
@@ -96,6 +91,13 @@ namespace ReRight.UI
 
             flowLayoutPanel2.Controls.Add(sectionFlowPanel);
             AddPOC();
+
+            comboBox1.SelectedIndexChanged += (s, e) =>
+            {
+                UpdatePreviewChanges();
+            };
+
+            UpdatePreviewChanges();
         }
 
         //Event Handelers
@@ -161,10 +163,11 @@ namespace ReRight.UI
             //ComboBoxes won't be mixed up
             FlowLayoutPanel detailsPanel = (FlowLayoutPanel)categoryBox.Tag;
 
-            //Removes only necessary information
-            sectionReqInfo.RemoveAll(info => detailsPanel.Contains(info));
-            authorizedText.RemoveAll(info => detailsPanel.Contains(info));
-            countryBox.RemoveAll(info => detailsPanel.Contains(info));
+            //Clears previously entered information
+            sectionReqInfo.Clear();
+            sectionReqInfo.Add(categoryBox);
+            authorizedText.Clear();
+            countryBox.Clear();
             detailsPanel.Controls.Clear();
 
             LimitedDissemCategory selectedCategory = (LimitedDissemCategory)categoryBox.SelectedItem;
@@ -409,7 +412,6 @@ namespace ReRight.UI
                     nameLabel.AutoSize = true;
 
                     TextBox nameBox = new TextBox();
-                    //nameBox.Text = "Enter Reason Here";
                     nameBox.Width = 200;
 
                     reasonText = nameBox;
@@ -444,7 +446,6 @@ namespace ReRight.UI
                     controllingLabel.AutoSize = true;
 
                     TextBox controllingBox = new TextBox();
-                    //controllingBox.Text = "Enter Controlling DoD Office Here";
                     controllingBox.Width = 200;
 
                     controllingText = controllingBox;
@@ -518,7 +519,6 @@ namespace ReRight.UI
             TextBox nameBox = new TextBox();
             nameBox.Width = 200;
             nameBox.Margin = new Padding(5);
-            //nameBox.Text = "Enter Office Name";
 
             officeText.Add(nameBox);
 
@@ -626,7 +626,7 @@ namespace ReRight.UI
             {
                 if (info is TextBox)
                 {
-                    if (info.Text == "")
+                    if (string.IsNullOrWhiteSpace(info.Text))
                     {
                         return false;
                     }
@@ -646,35 +646,38 @@ namespace ReRight.UI
             return true;
         }
 
-       //INCOMPLETE: Intended for checking requirements, but not working yet
-      /*  private void CheckOtherRequirements()
-        {
-            if (comboBox1.SelectedIndex == -1)
-            {
-                acronymReq.Clear();
-                acronymReq.Add(comboBox1);
-            }
-            else
-            {
-                acronymReq.Clear();
-            }
-
-            if (flowLayoutPanel4.Controls.Count == 0)
-            {
-                cuiReq.Clear();
-                cuiReq.Add(flowLayoutPanel4);
-            }
-            else
-            {
-                cuiReq.Clear();
-            }
-        }
-      */
-
         //Enables Preview Changes Button when all fields are filled in
         private void UpdatePreviewChanges()
         {
-            if (CheckReqInfo(reqInfo) && CheckReqInfo(sectionReqInfo))
+            bool acronymSelected = comboBox1.SelectedIndex != -1;
+            bool dodSelected = officeText.Count > 0;
+            bool cuiSelected = categoryBox.Count > 0;
+            bool sectionSelected = false;
+
+            if (activeButton == "Limited")
+            {
+                sectionSelected = limitedCategoryBox != null && limitedCategoryBox.SelectedIndex != -1;
+
+                if (sectionSelected)
+                {
+                    if ((LimitedDissemCategory)limitedCategoryBox.SelectedItem == LimitedDissemCategory.DL_ONLY)
+                    {
+                        sectionSelected = authorizedText.Count > 0;
+                    }
+
+                    else if ((LimitedDissemCategory)limitedCategoryBox.SelectedItem == LimitedDissemCategory.REL_TO)
+                    {
+                        sectionSelected = countryBox.Count > 0;
+                    }
+                }
+            }
+
+            else if (activeButton == "Distribution")
+            {
+                sectionSelected = statementComboBox != null && statementComboBox.SelectedIndex != -1;
+            }
+
+            if (acronymSelected && dodSelected && cuiSelected && sectionSelected && CheckReqInfo(reqInfo) && CheckReqInfo(sectionReqInfo))
             {
                 button6.Enabled = true;
                 button6.BackColor = Color.Green;
@@ -685,6 +688,8 @@ namespace ReRight.UI
                 button6.BackColor = Color.Gray;
             }
         }
+
+
 
         //Theoretically, when Preview Changes is picked, let user preview changes
         private void button6_Click(object sender, EventArgs e)
