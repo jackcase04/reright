@@ -60,7 +60,7 @@ namespace ReRight.UI
             //Checkbox is visible but currently unusable
             MaterialCheckbox portionCheckBox = new MaterialCheckbox();
             portionCheckBox.Enabled = false;
-            portionCheckBox.Location = new System.Drawing.Point(UiFactory.CardWidth - UiFactory.CardPadding - 40, UiFactory.CardPadding);
+            portionCheckBox.Location = new System.Drawing.Point(UiFactory.CardWidth - UiFactory.CardPadding - 100, UiFactory.CardPadding); 
             portionMarkingPanel.Controls.Add(portionCheckBox);
 
             flowLayoutPanel2.Controls.Add(portionMarkingPanel);
