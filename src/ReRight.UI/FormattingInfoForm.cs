@@ -20,6 +20,7 @@ namespace ReRight.UI
     public partial class FormattingInfoForm : Form
     {
         private FlowLayoutPanel statementDetailsPanel;
+        private bool isLoadingTemplate = false;
         private string activeButton = string.Empty;
         private FlowLayoutPanel sectionFlowPanel;
         private FlowLayoutPanel disseminationDetailsPanel;
@@ -101,8 +102,89 @@ namespace ReRight.UI
 
             flowLayoutPanel2.Controls.Add(sectionFlowPanel);
             AddPOC();
+        }
 
-            LoadTemplateButton.Click += LoadTemplateButton_Click;
+        //Saves entered information into FormattingInfo to be passed on, can be accessed by others
+        public SavedFormattingInformation CollectFormattingData()
+        {
+            SavedFormattingInformation data = new SavedFormattingInformation();
+
+            data.Acronym = comboBox1.Text;
+            //data.POC = pocBox.Text.Trim();
+
+            //office names
+            foreach (TextBox box in officeText)
+            {
+                data.OfficeSendingDoc.Add(box.Text.Trim());
+            }
+
+            //cui categories
+            foreach (ComboBox box in categoryBox)
+            {
+                if (box.SelectedIndex != -1)
+                {
+                    data.CuiCategories.Add((CuiCategory)box.SelectedItem);
+                }
+            }
+
+            //limited dissemination info
+            if (activeButton == "Limited")
+            {
+                if (limitedCategoryBox != null && limitedCategoryBox.SelectedIndex != -1)
+                {
+                    data.LimitedDissemCategory = (LimitedDissemCategory)limitedCategoryBox.SelectedItem;
+
+                    if (data.LimitedDissemCategory == LimitedDissemCategory.DL_ONLY)
+                    {
+                        data.OrganizationsAuthorized = new List<string>(); //check if ok
+
+                        foreach (TextBox box in authorizedText)
+                        {
+                            data.OrganizationsAuthorized.Add(box.Text.Trim());
+                        }
+                    }
+
+                    if (data.LimitedDissemCategory == LimitedDissemCategory.REL_TO)
+                    {
+                        data.CountryCodes = new List<CountryCode>();
+
+                        foreach (ComboBox box in countryBox)
+                        {
+                            if (box.SelectedIndex != -1)
+                            {
+                                data.CountryCodes.Add((CountryCode)box.SelectedItem);
+                            }
+                        }
+                    }
+                }
+            }
+
+            //distribution info
+            else if (activeButton == "Distribution")
+            {
+                if (statementComboBox != null && statementComboBox.SelectedIndex != -1)
+                {
+                    data.DistributionStatementType = (DistributionStatementType)statementComboBox.SelectedItem;
+
+                    if (reasonText != null)
+                    {
+                        data.DistributionReason = reasonText.Text.Trim();
+                    }
+
+                    if (determinationDate != null)
+                    {
+                        data.DateOfDetermination = determinationDate.Value.Date;
+                    }
+
+                    if (controllingText != null)
+                    {
+                        data.ControllingDoDOffice = controllingText.Text.Trim();
+                    }
+                }
+            }
+
+            return data;
+
         }
 
         private void ClearStorage() // Clear all fields
@@ -136,13 +218,14 @@ namespace ReRight.UI
 
         private void AddOfficeNameBox(string Text = null)
         {
-            FlowLayoutPanel namePanel = new FlowLayoutPanel();
-
-            namePanel.FlowDirection = FlowDirection.LeftToRight;
-            namePanel.AutoSize = true;
-            namePanel.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            namePanel.WrapContents = false;
-            namePanel.Margin = new Padding(5);
+            FlowLayoutPanel namePanel = new FlowLayoutPanel
+            {
+                FlowDirection = FlowDirection.LeftToRight,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                WrapContents = false,
+                Margin = new Padding(5)
+            };
 
             Label nameLabel = new Label();
             nameLabel.Text = "Office Name";
@@ -189,35 +272,29 @@ namespace ReRight.UI
 
         private void AddCategoryBox(int Index = -1)
         {
-            FlowLayoutPanel catPanel = new FlowLayoutPanel();
-
-            catPanel.FlowDirection = FlowDirection.LeftToRight;
-            catPanel.AutoSize = true;
-            catPanel.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            catPanel.WrapContents = false;
-            catPanel.Margin = new Padding(5);
-
-            Label catLabel = new Label();
-            catLabel.Text = "Category";
-            catLabel.AutoSize = true;
-            catLabel.Margin = new Padding(5);
-
-            ComboBox catBox = new ComboBox();
-            catBox.Width = 200;
-            catBox.Margin = new Padding(5);
-            catBox.DataSource = Enum.GetValues(typeof(CuiCategory));
-
-            //TODO Fix This.
-            if (Index >= 0 && Enum.IsDefined(typeof(CuiCategory), Index))
+            FlowLayoutPanel catPanel = new FlowLayoutPanel
             {
-                var item = catBox.Items.Cast<CuiCategory>().FirstOrDefault(c => (int)c == Index);
-                catBox.SelectedItem = item;
+                FlowDirection = FlowDirection.LeftToRight,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                WrapContents = false,
+                Margin = new Padding(5)
+            };
 
-            }
-            else
+            Label catLabel = new Label
             {
-                catBox.SelectedIndex = -1;
-            }
+                Text = "Category",
+                AutoSize = true,
+                Margin = new Padding(5)
+            };
+
+            ComboBox catBox = new ComboBox
+            {
+                Width = 200,
+                Margin = new Padding(5),
+                DataSource = Enum.GetValues(typeof(CuiCategory)),
+                SelectedIndex = -1
+            };
 
             categoryBox.Add(catBox);
 
@@ -256,11 +333,14 @@ namespace ReRight.UI
 
             flowLayoutPanel4.Visible = true;
 
+
+            int maxIndex = catBox.Items.Count - 1;
+            catBox.SelectedIndex = Index == -1 ? -1 : Math.Min(Index, maxIndex);
+
             UpdatePreviewChanges();
         }
 
-        //Event Handelers
-        private void AddDisseminationButton_Click(object sender, EventArgs e)
+        private void SelectLimitedDissemination(int Index = -1)
         {
             if (activeButton == "Limited")
                 return;
@@ -288,10 +368,7 @@ namespace ReRight.UI
 
             limitedCategoryBox = categoryBox;
 
-            sectionReqInfo.Add(categoryBox);
-
-            //Set no selection default
-            categoryBox.SelectedIndex = -1;
+            sectionReqInfo.Add(categoryBox);          
 
             disseminationDetailsPanel = new FlowLayoutPanel();
             disseminationDetailsPanel.FlowDirection = FlowDirection.TopDown;
@@ -311,7 +388,16 @@ namespace ReRight.UI
 
             categoryBox.SelectedIndexChanged += CategoryBox_SelectedIndexChanged;
 
+            int maxIndex = categoryBox.Items.Count - 1;
+            categoryBox.SelectedIndex = Index == -1 ? -1 : Math.Min(Index, maxIndex);
+
             UpdatePreviewChanges();
+        }
+
+        //Event Handelers
+        private void AddDisseminationButton_Click(object sender, EventArgs e)
+        {
+            SelectLimitedDissemination();
         }
 
         private void CategoryBox_SelectedIndexChanged(object sender, EventArgs e)
@@ -742,6 +828,7 @@ namespace ReRight.UI
                 button6.Enabled = false;
                 button6.BackColor = Color.Gray;
             }
+            isLoadingTemplate = false;
         }
 
         //Theoretically, when Preview Changes is picked, let user preview changes
@@ -750,89 +837,6 @@ namespace ReRight.UI
             SavedFormattingInformation formattingInfo = CollectFormattingData();
 
             //navigator.NavigateTo(new PreviewChanges(navigator, formattingInfo)); To implement when preview changes is ready.
-        }
-
-        //Saves entered information into FormattingInfo to be passed on, can be accessed by others
-        public SavedFormattingInformation CollectFormattingData()
-        {
-            SavedFormattingInformation data = new SavedFormattingInformation();
-
-            data.Acronym = comboBox1.Text;
-            //data.POC = pocBox.Text.Trim();
-
-            //office names
-            foreach (TextBox box in officeText)
-            {
-                data.OfficeSendingDoc.Add(box.Text.Trim());
-            }
-
-            //cui categories
-            foreach (ComboBox box in categoryBox)
-            {
-                if (box.SelectedIndex != -1)
-                {
-                    data.CuiCategories.Add((CuiCategory)box.SelectedItem);
-                }
-            }
-
-            //limited dissemination info
-            if (activeButton == "Limited")
-            {
-                if (limitedCategoryBox != null && limitedCategoryBox.SelectedIndex != -1)
-                {
-                    data.LimitedDissemCategory = (LimitedDissemCategory)limitedCategoryBox.SelectedItem;
-
-                    if (data.LimitedDissemCategory == LimitedDissemCategory.DL_ONLY)
-                    {
-                        data.OrganizationsAuthorized = new List<string>(); //check if ok
-
-                        foreach (TextBox box in authorizedText)
-                        {
-                            data.OrganizationsAuthorized.Add(box.Text.Trim());
-                        }
-                    }
-
-                    if (data.LimitedDissemCategory == LimitedDissemCategory.REL_TO)
-                    {
-                        data.CountryCodes = new List<CountryCode>();
-
-                        foreach (ComboBox box in countryBox)
-                        {
-                            if (box.SelectedIndex != -1)
-                            {
-                                data.CountryCodes.Add((CountryCode)box.SelectedItem);
-                            }
-                        }
-                    }
-                }
-            }
-
-            //distribution info
-            else if (activeButton == "Distribution")
-            {
-                if (statementComboBox != null && statementComboBox.SelectedIndex != -1)
-                {
-                    data.DistributionStatementType = (DistributionStatementType)statementComboBox.SelectedItem;
-
-                    if (reasonText != null)
-                    {
-                        data.DistributionReason = reasonText.Text.Trim();
-                    }
-
-                    if (determinationDate != null)
-                    {
-                        data.DateOfDetermination = determinationDate.Value.Date;
-                    }
-
-                    if (controllingText != null)
-                    {
-                        data.ControllingDoDOffice = controllingText.Text.Trim();
-                    }
-                }
-            }
-
-            return data;
-
         }
 
         private void AddPOC()
@@ -865,8 +869,10 @@ namespace ReRight.UI
 
         private void LoadTemplateButton_Click(object sender, EventArgs e)
         {
+            if (isLoadingTemplate) return;
+            isLoadingTemplate = true;
             SavedFormattingInformation data = new SavedFormattingInformation();
-            OpenFileDialog openFileDialog = new OpenFileDialog
+            OpenFileDialog openFileDialog = new OpenFileDialog()
             {
                 Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
                 Multiselect = false // prevent multiple file selections
@@ -881,8 +887,8 @@ namespace ReRight.UI
 
                     //Clear Form
                     ClearStorage();
+
                     // Load Template into Form Text Locations
-                    
                     // Acronym
                     comboBox1.Text = data.Acronym;
                     // Office Sending Doc
@@ -896,7 +902,19 @@ namespace ReRight.UI
                         int value = Convert.ToInt32(category);
                         AddCategoryBox(value);
                     }
-                    //Country Codes 
+                    // Limited Dissimination
+                    if (data.LimitedDissemCategory != null)
+                    {
+                        int value = Convert.ToInt32(data.LimitedDissemCategory);
+                        SelectLimitedDissemination(value);
+
+                        if (value == 3)
+                        {
+                            // TODO - finish limited dissimination
+                        }
+
+                    }
+                    // Distribution Statement
 
                 }
                 catch (JsonException ex)
@@ -912,6 +930,7 @@ namespace ReRight.UI
                 }
 
             }
+            isLoadingTemplate = false;
         }
 
         private void SaveTemplateButton_Click(object sender, EventArgs e)
@@ -925,6 +944,7 @@ namespace ReRight.UI
             {
                 json.SaveToPath(CollectFormattingData(), saveFile.FileName);
             }
+            isLoadingTemplate = false;
         }
     }
 }
