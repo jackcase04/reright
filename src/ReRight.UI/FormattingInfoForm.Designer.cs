@@ -43,7 +43,7 @@
             this.AddOfficeButton = new MaterialSkin.Controls.MaterialButton();
             this.label3 = new MaterialSkin.Controls.MaterialLabel();
             this.CloseButton = new MaterialSkin.Controls.MaterialButton();
-            this.button6 = new MaterialSkin.Controls.MaterialButton();
+            this.previewButton = new MaterialSkin.Controls.MaterialButton();
             this.flowLayoutPanel2 = new System.Windows.Forms.FlowLayoutPanel();
             this.panel1 = new MaterialSkin.Controls.MaterialCard();
             this.comboBox1 = new MaterialSkin.Controls.MaterialComboBox();
@@ -200,16 +200,16 @@
             this.CloseButton.Text = "Quit Formatting";
             this.CloseButton.Click += new System.EventHandler(this.CloseButton_Click);
             // 
-            // button6
+            // previewButton
             // 
-            this.button6.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.button6.Enabled = false;
-            this.button6.Location = new System.Drawing.Point(602, 600);
-            this.button6.AutoSize = false; //Keep the size below (MaterialButton auto-sizes by default).
-            this.button6.Name = "button6";
-            this.button6.Size = new System.Drawing.Size(180, 36);
-            this.button6.TabIndex = 4;
-            this.button6.Text = "Preview Changes";
+            this.previewButton.Anchor = System.Windows.Forms.AnchorStyles.None;
+            this.previewButton.Enabled = false;
+            this.previewButton.Location = new System.Drawing.Point(602, 600);
+            this.previewButton.AutoSize = false; //Keep the size below (MaterialButton auto-sizes by default).
+            this.previewButton.Name = "previewButton";
+            this.previewButton.Size = new System.Drawing.Size(180, 36);
+            this.previewButton.TabIndex = 4;
+            this.previewButton.Text = "Preview Changes";
             // 
             // flowLayoutPanel2
             // Column of cards. BuildPageLayout() moves it into the page grid and lets it grow with its cards.
@@ -252,7 +252,7 @@
             this.AutoScroll = true;
             this.ClientSize = new System.Drawing.Size(1207, 709);
             this.Controls.Add(this.flowLayoutPanel2);
-            this.Controls.Add(this.button6);
+            this.Controls.Add(this.previewButton);
             this.Controls.Add(this.CloseButton);
             this.Controls.Add(this.label1);
             this.Font = new System.Drawing.Font("Microsoft Sans Serif", 11F);
@@ -287,7 +287,7 @@
         private MaterialSkin.Controls.MaterialButton AddDistributionStatementButton;
         private MaterialSkin.Controls.MaterialButton AddDisseminationButton;
         private MaterialSkin.Controls.MaterialButton CloseButton;
-        private MaterialSkin.Controls.MaterialButton button6;
+        private MaterialSkin.Controls.MaterialButton previewButton;
         private System.Windows.Forms.FlowLayoutPanel flowLayoutPanel2;
         private MaterialSkin.Controls.MaterialCard panel1;
         private MaterialSkin.Controls.MaterialComboBox comboBox1;

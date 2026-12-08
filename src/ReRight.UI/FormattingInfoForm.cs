@@ -1,15 +1,7 @@
 ﻿using MaterialSkin.Controls;
-using Microsoft.Office.Interop.Word;
 using ReRight.Core.Enums;
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Drawing.Text;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 using SavedFormattingInformation = ReRight.Core.Models.FormattingInfo; 
 
@@ -58,7 +50,7 @@ namespace ReRight.UI
             Text = "ReRight | Formatting Information"; 
             ApplyStyles();
 
-            //Portion marking card (built in code, so it uses the factory directly)
+            //Portion marking card
             MaterialCard portionMarkingPanel = UiFactory.SectionCard();
 
             MaterialLabel portionlabel = UiFactory.SectionTitle("Portion Marking");
@@ -74,46 +66,44 @@ namespace ReRight.UI
             flowLayoutPanel2.Controls.Add(portionMarkingPanel);
             flowLayoutPanel2.Controls.SetChildIndex(portionMarkingPanel, 0);
 
-            //Holds the Limited Dissemination / Distribution Statement fields, inside that section's card
+            //Holds Limited Dissemination / Distribution Statement fields
             sectionFlowPanel = UiFactory.Stack();
             sectionFlowPanel.Location = new System.Drawing.Point(UiFactory.CardPadding, 96);
             panel4.Controls.Add(sectionFlowPanel);
 
             //Preview changes button, need to rename
-            button6.Enabled = false;
+            previewButton.Enabled = false;
 
             AddPOC();
             BuildPageLayout();
         }
 
-        //Places the title, the column of cards, and the buttons in one grid, the same way the
-        //Office Select and Document Select pages are laid out. The grid grows with the cards,
-        //so when they are taller than the window the whole page scrolls (AutoScroll is on).
         private void BuildPageLayout()
         {
+            //Vertically scrollable grid for content that goes beyond bounds of page. 
             TableLayoutPanel grid = UiFactory.ScrollingPageGrid(3);
 
-            //Adding a control to the grid moves it out of the form, where the designer put it.
-            label1.Anchor = AnchorStyles.None; //Centered in its cell
+            //"Currently Editing" label.
+            label1.Anchor = AnchorStyles.None;
             label1.Margin = new Padding(0, 0, 0, 24);
             grid.Controls.Add(label1, 0, TitleRow);
 
-            //The card column sizes itself to its cards instead of scrolling in a fixed box.
+            //Form content / Automatically sizes instead of being in a fixed box.
             flowLayoutPanel2.AutoScroll = false;
             flowLayoutPanel2.AutoSize = true;
             flowLayoutPanel2.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             flowLayoutPanel2.FlowDirection = FlowDirection.TopDown;
             flowLayoutPanel2.WrapContents = false;
-            flowLayoutPanel2.Anchor = AnchorStyles.Top; //Top of cell, centered horizontally
+            flowLayoutPanel2.Anchor = AnchorStyles.Top; 
             grid.Controls.Add(flowLayoutPanel2, 0, CardsRow);
 
-            grid.Controls.Add(UiFactory.ButtonRow(CloseButton, button6), 0, FooterRow);
+            //"Quit formatting" and "Preview Changes" buttons
+            grid.Controls.Add(UiFactory.ButtonRow(CloseButton, previewButton), 0, FooterRow);
 
             Controls.Add(grid);
         }
 
-        //Applies UiFactory styles to the controls laid out in the designer.
-        //The designer decides what each control is and where it goes; UiFactory decides how it looks.
+        //Explicitly apply app styles to elements that were created by designer. Otherwise, no styles are applied. 
         private void ApplyStyles()
         {
             label1.FontType = MaterialSkin.MaterialSkinManager.fontType.H5;
@@ -128,20 +118,21 @@ namespace ReRight.UI
                 UiFactory.StyleSectionTitle(title);
             }
 
+            //Acronym field
             UiFactory.StyleDropdown(comboBox1, "Select One");
 
-            UiFactory.StyleAddBtn(AddOfficeButton);
-            UiFactory.StyleAddBtn(AddCategoryButton);
+            UiFactory.StyleAddBtn(AddOfficeButton); //DoD Component(s) Sending Doc
+            UiFactory.StyleAddBtn(AddCategoryButton); //CUI categories
 
             //Neither section is chosen yet, so both start outlined
             UiFactory.SetSelected(AddDisseminationButton, false);
             UiFactory.SetSelected(AddDistributionStatementButton, false);
 
             UiFactory.StyleSecondary(CloseButton);
-            UiFactory.StylePrimary(button6);
+            UiFactory.StylePrimary(previewButton);
         }
 
-        //Event Handelers
+        //Event Handlers
         private void AddDisseminationButton_Click(object sender, EventArgs e)
         {
             if (activeButton == "Limited")
@@ -566,11 +557,11 @@ namespace ReRight.UI
         {
             if (CheckReqInfo(reqInfo) && CheckReqInfo(sectionReqInfo))
             {
-                button6.Enabled = true; //Material buttons show enabled/disabled themselves
+                previewButton.Enabled = true; //Material buttons show enabled/disabled themselves
             }
             else
             {
-                button6.Enabled = false;
+                previewButton.Enabled = false;
             }
         }
 

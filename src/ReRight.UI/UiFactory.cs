@@ -18,13 +18,13 @@ namespace ReRight.UI
         private const int BtnWidth = 110;
         private const int BtnHeight = 36; 
 
-        //Form-page settings (cards, fields, small buttons)
-        public const int CardWidth = 520; //Public so designer-built pages can line up with it.
-        public const int CardPadding = 14; //MaterialCard's built-in inner padding.
+        //Form-page settings
+        public const int CardWidth = 520; 
+        public const int CardPadding = 14;
         private const int FieldWidth = 300;
         private const int SmallBtnWidth = 120;
 
-
+        //Form structure
         public static void ApplyTheme(MaterialForm form)
         {
             var skin = MaterialSkinManager.Instance;
@@ -53,16 +53,13 @@ namespace ReRight.UI
                 grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             }
 
-            //Uncomment to see the cell borders while adjusting the layout.
+            //Uncomment to see cell borders while adjusting the layout.
             //grid.CellBorderStyle = TableLayoutPanelCellBorderStyle.Single;
 
             return grid;
         }
 
-        //Grid for a page that can be taller than the window (like a long form).
-        //It docks to the top and grows with its content, so the page itself scrolls
-        //(one vertical scrollbar at the window edge) instead of a box inside the page.
-        //The page must have AutoScroll = true.
+        //Grid that can vertically scroll on page downsize.
         public static TableLayoutPanel ScrollingPageGrid(int rows, int padding = 32)
         {
             TableLayoutPanel grid = Grid(1, rows);
@@ -73,7 +70,7 @@ namespace ReRight.UI
             return grid;
         }
 
-        //Centered row of buttons, e.g. a page's footer actions.
+        //Centered row of buttons
         public static FlowLayoutPanel ButtonRow(params MaterialButton[] buttons)
         {
             FlowLayoutPanel row = FlowPanel();
@@ -86,12 +83,13 @@ namespace ReRight.UI
             return row;
         }
 
+        //Panel to fit items nicely in a row with wrapping on page downsize
         public static FlowLayoutPanel FlowPanel()
         {
             FlowLayoutPanel panel = new FlowLayoutPanel();
-            panel.AutoSize = true; //Shrinks to fit the cards, so Anchor can center it. 
+            panel.AutoSize = true;
             panel.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            panel.Anchor = AnchorStyles.Top; //Top of cell, center horizontally. 
+            panel.Anchor = AnchorStyles.Top; 
             panel.FlowDirection = FlowDirection.LeftToRight;
             panel.WrapContents = true;
             return panel;
@@ -139,6 +137,10 @@ namespace ReRight.UI
         {
             MaterialButton btn = new MaterialButton();
             btn.Text = text;
+            btn.Type = MaterialButton.MaterialButtonType.Contained;
+            btn.HighEmphasis = true;
+            btn.UseAccentColor = true;
+            btn.AutoSize = false;
             StylePrimary(btn);
             btn.Size = new Size(BtnWidth, BtnHeight);
             btn.Margin = new Padding(Spacing);
@@ -154,7 +156,7 @@ namespace ReRight.UI
             return btn;
         }
 
-        //Small outlined button for "Add New" actions.
+        //Button for adding elements on formatting form.
         public static MaterialButton AddBtn(EventHandler onClick, string text = "Add New")
         {
             MaterialButton btn = new MaterialButton();
@@ -166,7 +168,7 @@ namespace ReRight.UI
             return btn;
         }
 
-        //Flat text button that sits at the end of an input row to delete that row.
+        //Button for removing elements on formatting form.
         public static MaterialButton RemoveBtn(EventHandler onClick)
         {
             MaterialButton btn = new MaterialButton();
@@ -180,16 +182,17 @@ namespace ReRight.UI
             return btn;
         }
 
-
-        //Button styles
-        //These only change how a button looks, so they also work on buttons created in the designer:
-        //the designer decides what and where; the factory decides how it looks.
+        //Button-specific styles that style buttons after they are created. These have to exist because the designer
+        //was used for the formatting form instead of hard-coding things. Without these, the designer-made buttons
+        //will have no styles.
         public static void StylePrimary(MaterialButton btn)
         {
+            //The highEmphasis/UseAccentColor combination is what controls color. 
+            //Admittedly, this is an odd quirk of MaterialSkin...
             btn.Type = MaterialButton.MaterialButtonType.Contained;
-            btn.HighEmphasis = true;
+            btn.HighEmphasis = true; 
             btn.UseAccentColor = true;
-            btn.AutoSize = false; //Keep the size given by the caller or the designer.
+            btn.AutoSize = false; //Keep size given by caller or designer.
         }
 
         public static void StyleSecondary(MaterialButton btn)
@@ -218,16 +221,14 @@ namespace ReRight.UI
         }
 
 
-        //Pages
-        //Gives an embedded page the theme's background so cards and Material controls sit on the right color.
+        //Gives embedded page theme's background
         public static void StylePage(Form page)
         {
             page.BackColor = MaterialSkinManager.Instance.BackgroundColor;
         }
 
 
-        //Cards
-        //A card groups one section of a form. It grows to fit whatever is inside it.
+        //Card to hold a group of content.
         public static MaterialCard SectionCard()
         {
             MaterialCard card = new MaterialCard();
@@ -257,33 +258,30 @@ namespace ReRight.UI
             label.AutoSize = true;
         }
 
-        //Small label placed above a field that has no hint of its own (e.g. a date picker).
+        //Small label placed above field with no hint
         public static MaterialLabel FieldLabel(string text)
         {
             MaterialLabel label = new MaterialLabel();
             label.Text = text;
             label.FontType = MaterialSkinManager.fontType.Body2;
-            label.HighEmphasis = false; //Grey text, so it reads as a caption.
+            label.HighEmphasis = false; //Grey text
             label.AutoSize = true;
             label.Margin = new Padding(0, Spacing / 2, 0, 0);
             return label;
         }
 
 
-        //Inputs
-        //Material text field. The hint shows inside the empty field, so it replaces a separate label.
         public static MaterialTextBox2 TextField(string hint, int width = FieldWidth)
         {
             MaterialTextBox2 box = new MaterialTextBox2();
             box.Hint = hint;
-            box.UseTallSize = false; //Compact height, so it lines up with buttons in a row.
+            box.UseTallSize = false; 
             box.Width = width;
             box.Margin = new Padding(0, Spacing / 4, Spacing / 2, Spacing / 4);
             return box;
         }
 
-        //Dropdown filled with every value of an enum. SelectedItem returns the enum value, so
-        //casts like (CuiCategory)box.SelectedItem keep working.
+        //Dropdown to hold enum values. 
         public static MaterialComboBox Dropdown(Type enumType, string hint, int width = FieldWidth)
         {
             MaterialComboBox box = new MaterialComboBox();
@@ -298,14 +296,12 @@ namespace ReRight.UI
         {
             box.Hint = hint;
             box.UseTallSize = false;
-            box.AutoResize = false; //Keep the width we give it.
-            //Start with nothing selected. Items are added directly (not through DataSource),
-            //so WinForms won't silently select the first item when the control is shown.
+            box.AutoResize = false;
             box.StartIndex = -1;
             box.SelectedIndex = -1;
         }
 
-        //MaterialSkin has no date picker, so this is a standard one with consistent sizing.
+        //MaterialSkin does not have a date picker.
         public static DateTimePicker DateField(int width = FieldWidth)
         {
             DateTimePicker picker = new DateTimePicker();
@@ -318,7 +314,6 @@ namespace ReRight.UI
 
 
         //Layout helpers for dynamic content
-        //One horizontal row, e.g. [text field][Remove]. Sizes itself to its contents.
         public static FlowLayoutPanel InputRow()
         {
             FlowLayoutPanel row = new FlowLayoutPanel();
@@ -330,7 +325,7 @@ namespace ReRight.UI
             return row;
         }
 
-        //Vertical stack of controls or rows. Sizes itself to its contents.
+        //Vertical stack of controls or rows.
         public static FlowLayoutPanel Stack()
         {
             FlowLayoutPanel stack = new FlowLayoutPanel();
