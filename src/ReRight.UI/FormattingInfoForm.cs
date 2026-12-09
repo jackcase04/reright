@@ -21,7 +21,6 @@ namespace ReRight.UI
     public partial class FormattingInfoForm : Form
     {
         private FlowLayoutPanel statementDetailsPanel;
-        private bool isLoadingTemplate = false;
         private string activeButton = string.Empty;
         private FlowLayoutPanel sectionFlowPanel;
         private FlowLayoutPanel disseminationDetailsPanel;
@@ -110,6 +109,8 @@ namespace ReRight.UI
             };
 
             UpdatePreviewChanges();
+
+            json.Set(CollectFormattingData());
         }
 
         //Saves entered information into FormattingInfo to be passed on, can be accessed by others
@@ -735,6 +736,19 @@ namespace ReRight.UI
             flowLayoutPanel2.Controls.Add(pocPanel);
         }
 
+        private void SaveTemplate()
+        {
+            SaveFileDialog saveFile = new SaveFileDialog()
+            {
+                Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
+            };
+
+            if (saveFile.ShowDialog() == DialogResult.OK)
+            {
+                json.SaveToPath(CollectFormattingData(), saveFile.FileName);
+            }
+        }
+
         /*****************************
          * Event Handlers
          * **************************/
@@ -948,7 +962,6 @@ namespace ReRight.UI
                 button6.Enabled = false;
                 button6.BackColor = Color.Gray;
             }
-            isLoadingTemplate = false;
         }
 
 
@@ -963,6 +976,7 @@ namespace ReRight.UI
 
         private void LoadTemplateButton_Click(object sender, EventArgs e)
         {
+
             SavedFormattingInformation data = new SavedFormattingInformation();
             OpenFileDialog openFileDialog = new OpenFileDialog()
             {
@@ -972,7 +986,29 @@ namespace ReRight.UI
 
             if (openFileDialog.ShowDialog() == DialogResult.OK)
             {
-                // Possibly perform check to see if current formattingInfo is saved, part of US6
+                // Check if current formatting info is saved ( if it is saved in a file it would be in json.formattingInfo and it would be equal to CollectFormattingData())
+                // get current json.formattingInfo
+                SavedFormattingInformation savedOnFile = json.Get();
+                SavedFormattingInformation current = CollectFormattingData();
+                if (!current.Equals(savedOnFile))
+                {
+                    DialogResult SaveDataAnswer = MessageBox.Show(
+                        "Your information is not saved, would you like to save it?",
+                        "Unsaved Info",
+                        MessageBoxButtons.YesNoCancel,
+                        MessageBoxIcon.Information
+                        );
+
+                    if (SaveDataAnswer == DialogResult.Yes)
+                    {
+                        // Perform Save function
+                        SaveTemplate();
+                    }
+                    else if (SaveDataAnswer == DialogResult.Cancel)
+                    {
+                        return;
+                    }
+                }
                 try
                 {
                     data = json.LoadFromPath(openFileDialog.FileName);
@@ -1074,15 +1110,7 @@ namespace ReRight.UI
 
         private void SaveTemplateButton_Click(object sender, EventArgs e)
         {
-            SaveFileDialog saveFile = new SaveFileDialog()
-            {
-                Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
-            };
-
-            if (saveFile.ShowDialog() == DialogResult.OK)
-            {
-                json.SaveToPath(CollectFormattingData(), saveFile.FileName);
-            }
+            SaveTemplate();
         }
     }
 }

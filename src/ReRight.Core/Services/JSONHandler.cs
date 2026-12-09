@@ -16,8 +16,8 @@ namespace ReRight.Core.Services
          * load and save and modify files on the file system across windows forms without a headache, i think
          */
 
-        public string JSONObj;
-        public FormattingInfo formattingInfo;
+        private string JSONObj;
+        private FormattingInfo formattingInfo;
         private string filePath;
 
         JsonSerializerOptions options = new JsonSerializerOptions
@@ -30,7 +30,7 @@ namespace ReRight.Core.Services
         {
             this.JSONObj = "{}";
             this.formattingInfo = new FormattingInfo();
-            this.filePath = "";
+            this.filePath = null;
         }
 
         private void Serialize() // uses formattingInfo attribute to serialize JSONObj
