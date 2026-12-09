@@ -707,20 +707,15 @@ namespace ReRight.UI
             SavedFormattingInformation formattingInfo = CollectFormattingData();
             formatter.PreviewFormatting(formattingInfo);
 
-            using (PreviewChangesForm preview = new PreviewChangesForm(
+            navigator.NavigateTo(new PreviewChangesForm(
+                navigator,
                 Path.GetFileName(documentPath),
                 formatter.AcceptChanges,
                 () =>
                 {
                     formatter.DenyChanges();
                     formatter.OpenDocument(documentPath);
-                }))
-            {
-                if (preview.ShowDialog(this) == DialogResult.OK)
-                {
-                    navigator.GoBack();
-                }
-            }
+                }));
         }
 
         //Saves entered information into FormattingInfo to be passed on, can be accessed by others

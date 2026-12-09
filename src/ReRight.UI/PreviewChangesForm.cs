@@ -1,153 +1,95 @@
 using System;
-using System.Drawing;
 using System.Windows.Forms;
+using MaterialSkin.Controls;
+using static MaterialSkin.MaterialSkinManager;
 
-public class PreviewChangesForm : Form
+namespace ReRight.UI
 {
-    private readonly Action acceptChanges;
-    private readonly Action denyChanges;
-    private bool changesHandled;
-
-    public PreviewChangesForm(string documentName, Action acceptChanges, Action denyChanges)
+    public class PreviewChangesForm : Form
     {
-        this.acceptChanges = acceptChanges ?? throw new ArgumentNullException(nameof(acceptChanges));
-        this.denyChanges = denyChanges ?? throw new ArgumentNullException(nameof(denyChanges));
+        private readonly INavigator navigator;
+        private readonly Action acceptChanges;
+        private readonly Action denyChanges;
+        private bool changesHandled;
 
-        Text = "Preview Changes";
-        Width = 560;
-        Height = 360;
-        StartPosition = FormStartPosition.CenterParent;
+        public PreviewChangesForm(
+            INavigator navigator,
+            string documentName,
+            Action acceptChanges,
+            Action denyChanges)
+        {
+            this.navigator = navigator ?? throw new ArgumentNullException(nameof(navigator));
+            this.acceptChanges = acceptChanges ?? throw new ArgumentNullException(nameof(acceptChanges));
+            this.denyChanges = denyChanges ?? throw new ArgumentNullException(nameof(denyChanges));
 
-        Controls.Add(CreateFileActionsPanel());
-        Controls.Add(CreateDocumentBanner(documentName));
-        Controls.Add(CreatePreviewPanel());
-        FormClosed += HandleFormClosed;
-    }
+            Text = "ReRight | Preview Changes";
+            BuildLayout(documentName);
+            Disposed += HandleDisposed;
+        }
 
-    private FlowLayoutPanel CreateFileActionsPanel()
-    {
-        FlowLayoutPanel panel = new FlowLayoutPanel();
-        panel.Dock = DockStyle.Top;
-        panel.Height = 45;
-        panel.Padding = new Padding(12, 8, 0, 0);
+        private void BuildLayout(string documentName)
+        {
+            const int pagePadding = 32;
+            TableLayoutPanel grid = UiFactory.Grid(1, 5);
+            grid.Padding = new Padding(pagePadding);
+            grid.RowStyles[0] = new RowStyle(SizeType.Percent, 25f);
+            grid.RowStyles[1] = new RowStyle(SizeType.AutoSize);
+            grid.RowStyles[2] = new RowStyle(SizeType.AutoSize);
+            grid.RowStyles[3] = new RowStyle(SizeType.AutoSize);
+            grid.RowStyles[4] = new RowStyle(SizeType.Percent, 25f);
 
-        panel.Controls.Add(CreateActionButton("Open"));
-        panel.Controls.Add(CreateActionButton("Load"));
-        panel.Controls.Add(CreateActionButton("Save"));
+            MaterialLabel documentLabel = UiFactory.Heading(
+                "Currently Editing: " + (string.IsNullOrWhiteSpace(documentName) ? "Untitled document" : documentName),
+                fontType.H6);
+            grid.Controls.Add(documentLabel, 0, 1);
 
-        return panel;
-    }
+            MaterialLabel title = UiFactory.Heading("Preview Changes", fontType.H4);
+            grid.Controls.Add(title, 0, 2);
 
-    private Button CreateActionButton(string text)
-    {
-        Button button = new Button();
-        button.Text = text;
-        button.Width = 75;
-        button.Height = 28;
-        button.Click += ShowTemporaryMessage;
-        return button;
-    }
+            MaterialLabel subtitle = UiFactory.Heading(
+                "Review the changes in the open Word document.",
+                fontType.Subtitle1);
+            grid.Controls.Add(subtitle, 0, 3);
 
-    private Panel CreateDocumentBanner(string documentName)
-    {
-        Panel panel = new Panel();
-        panel.Dock = DockStyle.Top;
-        panel.Height = 58;
-        panel.BackColor = Color.FromArgb(43, 87, 154);
+            FlowLayoutPanel actions = UiFactory.FlowPanel();
+            actions.Anchor = AnchorStyles.None;
+            actions.Controls.Add(UiFactory.PrimaryBtn("Deny", DenyChanges));
+            actions.Controls.Add(UiFactory.PrimaryBtn("Accept", AcceptChanges));
+            grid.Controls.Add(actions, 0, 4);
 
-        Label currentlyEditing = new Label();
-        currentlyEditing.Text = "Currently Editing:";
-        currentlyEditing.ForeColor = Color.White;
-        currentlyEditing.AutoSize = true;
-        currentlyEditing.Left = 15;
-        currentlyEditing.Top = 20;
+            Controls.Add(grid);
+        }
 
-        Label fileName = new Label();
-        fileName.Text = string.IsNullOrWhiteSpace(documentName) ? "Untitled document" : documentName;
-        fileName.ForeColor = Color.White;
-        fileName.AutoSize = true;
-        fileName.Left = 380;
-        fileName.Top = 20;
-
-        panel.Controls.Add(currentlyEditing);
-        panel.Controls.Add(fileName);
-        return panel;
-    }
-
-    private Panel CreatePreviewPanel()
-    {
-        Panel panel = new Panel();
-        panel.Dock = DockStyle.Fill;
-
-        Label title = new Label();
-        title.Text = "Preview Changes...";
-        title.Font = new Font(Font.FontFamily, 18, FontStyle.Bold);
-        title.AutoSize = true;
-        title.Left = 175;
-        title.Top = 45;
-
-        Label subtitle = new Label();
-        subtitle.Text = "View the changes in the Word Application.";
-        subtitle.AutoSize = true;
-        subtitle.Left = 145;
-        subtitle.Top = 88;
-
-        Button deny = new Button();
-        deny.Text = "Deny";
-        deny.Width = 90;
-        deny.Left = 175;
-        deny.Top = 140;
-        deny.Click += DenyChanges;
-
-        Button accept = new Button();
-        accept.Text = "Accept";
-        accept.Width = 90;
-        accept.Left = 285;
-        accept.Top = 140;
-        accept.Click += AcceptChanges;
-
-        panel.Controls.Add(title);
-        panel.Controls.Add(subtitle);
-        panel.Controls.Add(deny);
-        panel.Controls.Add(accept);
-        return panel;
-    }
-
-    private void ShowTemporaryMessage(object sender, EventArgs e)
-    {
-        MessageBox.Show(this, "This preview action is temporary and not connected yet.", "Prototype", MessageBoxButtons.OK, MessageBoxIcon.Information);
-    }
-
-    private void DenyChanges(object sender, EventArgs e)
-    {
-        CompleteChanges(denyChanges);
-        DialogResult = DialogResult.Cancel;
-        Close();
-    }
-
-    private void AcceptChanges(object sender, EventArgs e)
-    {
-        CompleteChanges(acceptChanges);
-        DialogResult = DialogResult.OK;
-        Close();
-    }
-
-    private void HandleFormClosed(object sender, FormClosedEventArgs e)
-    {
-        if (!changesHandled)
+        private void DenyChanges(object sender, EventArgs e)
         {
             CompleteChanges(denyChanges);
+            navigator.GoBack();
         }
-    }
 
-    private void CompleteChanges(Action action)
-    {
-        if (changesHandled)
+        private void AcceptChanges(object sender, EventArgs e)
         {
-            return;
+            CompleteChanges(acceptChanges);
+            navigator.GoBack();
+            navigator.GoBack();
         }
 
-        changesHandled = true;
-        action();
+        private void HandleDisposed(object sender, EventArgs e)
+        {
+            if (!changesHandled)
+            {
+                CompleteChanges(denyChanges);
+            }
+        }
+
+        private void CompleteChanges(Action action)
+        {
+            if (changesHandled)
+            {
+                return;
+            }
+
+            changesHandled = true;
+            action();
+        }
     }
 }
