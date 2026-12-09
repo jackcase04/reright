@@ -118,7 +118,7 @@ namespace ReRight.UI
             SavedFormattingInformation data = new SavedFormattingInformation();
 
             data.Acronym = comboBox1.Text;
-            //data.POC = pocBox.Text.Trim();
+            data.POC = pocBox.Text.Trim();
 
             //office names
             foreach (TextBox box in officeText)
@@ -212,6 +212,7 @@ namespace ReRight.UI
             determinationDate = null;
             controllingText = null;
             activeButton = string.Empty;
+            pocBox.Text = null;
 
             // Clear UI components
             flowLayoutPanel3.Controls.Clear();
@@ -347,6 +348,18 @@ namespace ReRight.UI
 
             UpdatePreviewChanges();
         }
+        private IEnumerable<Control> GetAllControls(Control root)
+        {
+            foreach (Control control in root.Controls)
+            {
+                yield return control;
+
+                foreach (Control child in GetAllControls(control))
+                {
+                    yield return child;
+                }
+            }
+        }
 
         private void SelectLimitedDissemination(int Index = -1)
         {
@@ -397,181 +410,132 @@ namespace ReRight.UI
             categoryBox.SelectedIndexChanged += CategoryBox_SelectedIndexChanged;
 
             int maxIndex = categoryBox.Items.Count - 1;
-            categoryBox.SelectedIndex = Index == -1 ? -1 : Math.Min(Index, maxIndex);
+            categoryBox.SelectedIndex = Index == -1 ? 0 : Math.Min(Index, maxIndex);
 
             UpdatePreviewChanges();
         }
 
-        //Event Handelers
-        private void AddDisseminationButton_Click(object sender, EventArgs e)
+        private void AddOrganizationAuthorized(string Text = null)
         {
-            SelectLimitedDissemination();
-        }
+            ComboBox categoryBox = GetAllControls(this)
+            .OfType<ComboBox>()
+            .FirstOrDefault(cb => cb.Tag is FlowLayoutPanel);
 
-        private void CategoryBox_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            //Useful when multiple ComboBoxes use the same event handler, allows you to access a ComboBox without needing to write new event
-            ComboBox categoryBox = (ComboBox)sender;
+            FlowLayoutPanel detailsPanel = categoryBox?.Tag as FlowLayoutPanel;
 
-            //ComboBoxes won't be mixed up
-            FlowLayoutPanel detailsPanel = (FlowLayoutPanel)categoryBox.Tag;
+            FlowLayoutPanel namePanel = new FlowLayoutPanel();
+            namePanel.FlowDirection = FlowDirection.LeftToRight;
+            namePanel.AutoSize = true;
+            namePanel.WrapContents = false;
+            namePanel.Width = 400;
+            namePanel.Height = 40;
 
-            //Clears previously entered information
-            sectionReqInfo.Clear();
-            sectionReqInfo.Add(categoryBox);
-            authorizedText.Clear();
-            countryBox.Clear();
-            detailsPanel.Controls.Clear();
+            Label newLabel3 = new Label();
+            newLabel3.Text = "Name";
+            newLabel3.AutoSize = true;
 
-            LimitedDissemCategory selectedCategory = (LimitedDissemCategory)categoryBox.SelectedItem;
+            TextBox newTextBox = new TextBox();
+            newTextBox.Text = Text;
+            newTextBox.Width = 200;
 
-            switch (selectedCategory)
+            authorizedText.Add(newTextBox);
+
+            sectionReqInfo.Add(newTextBox);
+
+            newTextBox.TextChanged += (s2, args2) =>
             {
-                case LimitedDissemCategory.DL_ONLY:
+                UpdatePreviewChanges();
+            };
 
-                    Label newLabel = new Label();
-                    newLabel.Text = "Organizations/Individuals Authorized";
-                    newLabel.AutoSize = true;
+            Button xButton = new Button();
+            xButton.Text = "X";
+            xButton.AutoSize = true;
 
-                    Button newButton = new Button();
-                    newButton.Text = "Add New";
-                    newButton.Width = 200;
+            xButton.Click += (s2, args2) =>
+            {
+                authorizedText.Remove(newTextBox);
+                sectionReqInfo.Remove(newTextBox);
 
-                    detailsPanel.Controls.Add(newLabel);
-                    detailsPanel.Controls.Add(newButton);
+                detailsPanel.Controls.Remove(namePanel);
+                namePanel.Dispose();
 
-                    newButton.Click += (s, args) =>
-                    {
-                        FlowLayoutPanel namePanel = new FlowLayoutPanel();
-                        namePanel.FlowDirection = FlowDirection.LeftToRight;
-                        namePanel.AutoSize = true;
-                        namePanel.WrapContents = false;
-                        namePanel.Width = 400;
-                        namePanel.Height = 40;
+                UpdatePreviewChanges();
+            };
 
-                        Label newLabel3 = new Label();
-                        newLabel3.Text = "Name";
-                        newLabel3.AutoSize = true;
+            namePanel.Controls.Add(newLabel3);
+            namePanel.Controls.Add(newTextBox);
+            namePanel.Controls.Add(xButton);
 
-                        TextBox newTextBox = new TextBox();
-                        //newTextBox.Text = "Enter Office Name Here";
-                        newTextBox.Width = 200;
+            detailsPanel.Controls.Add(namePanel);
 
-                        authorizedText.Add(newTextBox);
+            UpdatePreviewChanges();
 
-                        sectionReqInfo.Add(newTextBox);
+        }
 
-                        newTextBox.TextChanged += (s2, args2) =>
-                        {
-                            UpdatePreviewChanges();
-                        };
+        private void AddCountryCode(int Index = -1)
+        {
 
-                        Button xButton = new Button();
-                        xButton.Text = "X";
-                        xButton.AutoSize = true;
+            ComboBox categoryBox = GetAllControls(this)
+            .OfType<ComboBox>()
+            .FirstOrDefault(cb => cb.Tag is FlowLayoutPanel);
 
-                        xButton.Click += (s2, args2) =>
-                        {
-                            authorizedText.Remove(newTextBox);
-                            sectionReqInfo.Remove(newTextBox);
+            FlowLayoutPanel detailsPanel = categoryBox?.Tag as FlowLayoutPanel;
 
-                            detailsPanel.Controls.Remove(namePanel);
-                            namePanel.Dispose();
+            FlowLayoutPanel countryPanel = new FlowLayoutPanel();
+            countryPanel.FlowDirection = FlowDirection.LeftToRight;
+            countryPanel.AutoSize = true;
+            countryPanel.WrapContents = false;
+            countryPanel.Width = 400;
+            countryPanel.Height = 40;
 
-                            UpdatePreviewChanges();
-                        };
+            Label newLabel4 = new Label();
+            newLabel4.Text = "Country Code";
+            newLabel4.AutoSize = true;
 
-                        namePanel.Controls.Add(newLabel3);
-                        namePanel.Controls.Add(newTextBox);
-                        namePanel.Controls.Add(xButton);
+            ComboBox newComboBox = new ComboBox();
+            newComboBox.DataSource = Enum.GetValues(typeof(CountryCode));
 
-                        detailsPanel.Controls.Add(namePanel);
+            countryBox.Add(newComboBox);
 
-                        //Places Name information directly below Authorized
-                        detailsPanel.Controls.SetChildIndex(namePanel, detailsPanel.Controls.GetChildIndex(newButton) + 1);
+            sectionReqInfo.Add(newComboBox);
 
-                        UpdatePreviewChanges();
-                    };
+            newComboBox.SelectedIndexChanged += (s2, args2) =>
+            {
+                UpdatePreviewChanges();
+            };
 
-                    break;
+            Button ridButton = new Button();
+            ridButton.Text = "X";
 
-                case LimitedDissemCategory.REL_TO:
+            ridButton.Click += (s2, args2) =>
+            {
+                countryBox.Remove(newComboBox);
+                sectionReqInfo.Remove(newComboBox);
 
-                    Label newLabel2 = new Label();
-                    newLabel2.Text = "Countries Released To";
-                    newLabel2.AutoSize = true;
+                detailsPanel.Controls.Remove(countryPanel);
+                countryPanel.Dispose();
 
-                    Button newButton2 = new Button();
-                    newButton2.Text = "Add New";
-                    newButton2.Width = 200;
+                UpdatePreviewChanges();
+            };
 
-                    //Add to panel
-                    detailsPanel.Controls.Add(newLabel2);
-                    detailsPanel.Controls.Add(newButton2);
+            countryPanel.Controls.Add(newLabel4);
+            countryPanel.Controls.Add(newComboBox);
+            countryPanel.Controls.Add(ridButton);
 
-                    newButton2.Click += (s, args) =>
-                    {
-                        FlowLayoutPanel countryPanel = new FlowLayoutPanel();
-                        countryPanel.FlowDirection = FlowDirection.LeftToRight;
-                        countryPanel.AutoSize = true;
-                        countryPanel.WrapContents = false;
-                        countryPanel.Width = 400;
-                        countryPanel.Height = 40;
+            detailsPanel.Controls.Add(countryPanel);
 
-                        Label newLabel4 = new Label();
-                        newLabel4.Text = "Country Code";
-                        newLabel4.AutoSize = true;
+            
 
-                        ComboBox newComboBox = new ComboBox();
-                        newComboBox.DataSource = Enum.GetValues(typeof(CountryCode));
+            newComboBox.SelectedIndex = -1;
+            newComboBox.Text = "Select One";
 
-                        countryBox.Add(newComboBox);
-
-                        sectionReqInfo.Add(newComboBox);
-
-                        newComboBox.SelectedIndexChanged += (s2, args2) =>
-                        {
-                            UpdatePreviewChanges();
-                        };
-
-                        Button ridButton = new Button();
-                        ridButton.Text = "X";
-
-                        ridButton.Click += (s2, args2) =>
-                        {
-                            countryBox.Remove(newComboBox);
-                            sectionReqInfo.Remove(newComboBox);
-
-                            detailsPanel.Controls.Remove(countryPanel);
-                            countryPanel.Dispose();
-
-                            UpdatePreviewChanges();
-                        };
-
-                        countryPanel.Controls.Add(newLabel4);
-                        countryPanel.Controls.Add(newComboBox);
-                        countryPanel.Controls.Add(ridButton);
-
-                        detailsPanel.Controls.Add(countryPanel);
-
-                        //Places Country Codes directly below Countries
-                        detailsPanel.Controls.SetChildIndex(countryPanel, detailsPanel.Controls.GetChildIndex(newButton2) + 1);
-
-                        newComboBox.SelectedIndex = -1;
-                        newComboBox.Text = "Select One";
-
-                        UpdatePreviewChanges();
-                    };
-                    break;
-
-                default:
-                    break;
-            }
+            int maxIndex = newComboBox.Items.Count - 1;
+            newComboBox.SelectedIndex = Index == -1 ? 0 : Math.Min(Index, maxIndex);
 
             UpdatePreviewChanges();
         }
 
-        private void AddDistributionStatementButton_Click(object sender, EventArgs e)
+        private void AddDistributionStatement(int Index = -1)
         {
             if (activeButton == "Distribution")
                 return;
@@ -617,7 +581,238 @@ namespace ReRight.UI
             statementBox.Text = "Select One";
             statementBox.SelectedIndexChanged += StatementBox_SelectedIndexChanged;
 
+            int maxIndex = statementBox.Items.Count - 1;
+            statementBox.SelectedIndex = Index == -1 ? 0 : Math.Min(Index, maxIndex);
+
             UpdatePreviewChanges();
+        }
+
+        private void AddDistributionStatementB_E(string Reason = null, DateTime? date = null, string DoDOffice = null)
+        {
+            Label nameLabel = new Label
+            {
+                Text = "Reason",
+                AutoSize = true
+            };
+
+            TextBox nameBox = new TextBox
+            {
+                Width = 200,
+                Text = Reason
+            };
+
+            reasonText = nameBox;
+
+            sectionReqInfo.Add(nameBox);
+
+            nameBox.TextChanged += (s, args) =>
+            {
+                UpdatePreviewChanges();
+            };
+
+            statementDetailsPanel.Controls.Add(nameLabel);
+            statementDetailsPanel.Controls.Add(nameBox);
+
+            Label dateLabel = new Label
+            {
+                Text = "Date of Determination",
+                AutoSize = true
+            };
+
+            DateTimePicker datePicker = new DateTimePicker
+            {
+                Format = DateTimePickerFormat.Custom,
+                CustomFormat = "MM/dd/yyyy",
+                Width = 200,
+                Height = 30,
+                Value = date ?? DateTime.Today,
+            };
+
+            determinationDate = datePicker;
+
+            statementDetailsPanel.Controls.Add(dateLabel);
+            statementDetailsPanel.Controls.Add(datePicker);
+
+            Label controllingLabel = new Label
+            {
+                Text = "Controlling DoD Office",
+                AutoSize = true
+            };
+
+            TextBox controllingBox = new TextBox
+            {
+                Width = 200,
+                Text = DoDOffice
+            };
+
+            controllingText = controllingBox;
+
+            sectionReqInfo.Add(controllingBox);
+
+            controllingBox.TextChanged += (s, args) =>
+            {
+                UpdatePreviewChanges();
+            };
+
+            statementDetailsPanel.Controls.Add(controllingLabel);
+            statementDetailsPanel.Controls.Add(controllingBox);
+        }
+
+        private void AddDistributionStatementF(DateTime? date = null, string DoDOffice = null)
+        {
+            Label fDateLabel = new Label
+            {
+                Text = "Date of Determination",
+                AutoSize = true
+            };
+
+            DateTimePicker fDatePicker = new DateTimePicker
+            {
+                Format = DateTimePickerFormat.Custom,
+                CustomFormat = "MM/dd/yyyy",
+                Width = 200,
+                Height = 30,
+                Value = date ?? DateTime.Today
+            };
+
+            determinationDate = fDatePicker;
+
+            statementDetailsPanel.Controls.Add(fDateLabel);
+            statementDetailsPanel.Controls.Add(fDatePicker);
+
+            Label fOfficeLabel = new Label
+            {
+                Text = "Controlling DoD Office",
+                AutoSize = true
+            };
+
+            TextBox fOfficeBox = new TextBox()
+            {
+                Text = DoDOffice
+            };
+
+            controllingText = fOfficeBox;
+
+            sectionReqInfo.Add(fOfficeBox);
+
+            fOfficeBox.TextChanged += (s, args) =>
+            {
+                UpdatePreviewChanges();
+            };
+
+            statementDetailsPanel.Controls.Add(fOfficeLabel);
+            statementDetailsPanel.Controls.Add(fOfficeBox);
+        }
+
+        private void AddPOC()
+        {
+            //Made it's own panel to keep it from sticking to the bottom of the form
+            FlowLayoutPanel pocPanel = new FlowLayoutPanel();
+            pocPanel.FlowDirection = FlowDirection.LeftToRight;
+            pocPanel.AutoSize = true;
+            pocPanel.WrapContents = false;
+
+            Label pocLabel = new Label();
+            pocLabel.Text = "POC";
+            pocLabel.AutoSize = true;
+
+            pocBox = new TextBox
+            {
+                Width = 200
+
+            };
+
+            pocBox.TextChanged += (sender, e) =>
+            {
+                UpdatePreviewChanges();
+            };
+
+            reqInfo.Add(pocBox);
+
+            pocPanel.Controls.Add(pocLabel);
+            pocPanel.Controls.Add(pocBox);
+
+            flowLayoutPanel2.Controls.Add(pocPanel);
+        }
+
+        /*****************************
+         * Event Handlers
+         * **************************/
+
+        private void AddDisseminationButton_Click(object sender, EventArgs e)
+        {
+            SelectLimitedDissemination();
+        }
+
+        private void CategoryBox_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            //Useful when multiple ComboBoxes use the same event handler, allows you to access a ComboBox without needing to write new event
+            ComboBox categoryBox = (ComboBox)sender;
+
+            //ComboBoxes won't be mixed up
+            FlowLayoutPanel detailsPanel = (FlowLayoutPanel)categoryBox.Tag;
+
+            //Clears previously entered information
+            sectionReqInfo.Clear();
+            sectionReqInfo.Add(categoryBox);
+            authorizedText.Clear();
+            countryBox.Clear();
+            detailsPanel.Controls.Clear();
+
+            LimitedDissemCategory selectedCategory = (LimitedDissemCategory)categoryBox.SelectedItem;
+
+            switch (selectedCategory)
+            {
+                case LimitedDissemCategory.DL_ONLY:
+
+                    Label newLabel = new Label();
+                    newLabel.Text = "Organizations/Individuals Authorized";
+                    newLabel.AutoSize = true;
+
+                    Button newButton = new Button();
+                    newButton.Text = "Add New";
+                    newButton.Width = 200;
+
+                    detailsPanel.Controls.Add(newLabel);
+                    detailsPanel.Controls.Add(newButton);
+
+                    newButton.Click += (s, args) =>
+                    {
+                        AddOrganizationAuthorized();
+                    };
+
+                    break;
+
+                case LimitedDissemCategory.REL_TO:
+
+                    Label newLabel2 = new Label();
+                    newLabel2.Text = "Countries Released To";
+                    newLabel2.AutoSize = true;
+
+                    Button newButton2 = new Button();
+                    newButton2.Text = "Add New";
+                    newButton2.Width = 200;
+
+                    //Add to panel
+                    detailsPanel.Controls.Add(newLabel2);
+                    detailsPanel.Controls.Add(newButton2);
+
+                    newButton2.Click += (s, args) =>
+                    {
+                        AddCountryCode();
+                    };
+                    break;
+
+                default:
+                    break;
+            }
+
+            UpdatePreviewChanges();
+        }
+
+        private void AddDistributionStatementButton_Click(object sender, EventArgs e)
+        {
+            AddDistributionStatement();
         }
 
         //Handles fullscreening, keeps info in the middle
@@ -659,95 +854,10 @@ namespace ReRight.UI
                 case DistributionStatementType.C:
                 case DistributionStatementType.D:
                 case DistributionStatementType.E:
-
-                    Label nameLabel = new Label();
-                    nameLabel.Text = "Reason";
-                    nameLabel.AutoSize = true;
-
-                    TextBox nameBox = new TextBox();
-                    nameBox.Width = 200;
-
-                    reasonText = nameBox;
-
-                    sectionReqInfo.Add(nameBox);
-
-                    nameBox.TextChanged += (s, args) =>
-                    {
-                        UpdatePreviewChanges();
-                    };
-
-                    statementDetailsPanel.Controls.Add(nameLabel);
-                    statementDetailsPanel.Controls.Add(nameBox);
-
-                    Label dateLabel = new Label();
-                    dateLabel.Text = "Date of Determination";
-                    dateLabel.AutoSize = true;
-
-                    DateTimePicker datePicker = new DateTimePicker();
-                    datePicker.Format = DateTimePickerFormat.Custom;
-                    datePicker.CustomFormat = "MM/dd/yyyy";
-                    datePicker.Width = 200;
-                    datePicker.Height = 30;
-
-                    determinationDate = datePicker;
-
-                    statementDetailsPanel.Controls.Add(dateLabel);
-                    statementDetailsPanel.Controls.Add(datePicker);
-
-                    Label controllingLabel = new Label();
-                    controllingLabel.Text = "Controlling DoD Office";
-                    controllingLabel.AutoSize = true;
-
-                    TextBox controllingBox = new TextBox();
-                    controllingBox.Width = 200;
-
-                    controllingText = controllingBox;
-
-                    sectionReqInfo.Add(controllingBox);
-
-                    controllingBox.TextChanged += (s, args) =>
-                    {
-                        UpdatePreviewChanges();
-                    };
-
-                    statementDetailsPanel.Controls.Add(controllingLabel);
-                    statementDetailsPanel.Controls.Add(controllingBox);
-
+                    AddDistributionStatementB_E();
                     break;
                 case DistributionStatementType.F:
-
-                    Label fDateLabel = new Label();
-                    fDateLabel.Text = "Date of Determination";
-                    fDateLabel.AutoSize = true;
-
-                    DateTimePicker fDatePicker = new DateTimePicker();
-                    fDatePicker.Format = DateTimePickerFormat.Custom;
-                    fDatePicker.CustomFormat = "MM/dd/yyyy";
-                    fDatePicker.Width = 200;
-                    fDatePicker.Height = 30;
-
-                    determinationDate = fDatePicker;
-
-                    statementDetailsPanel.Controls.Add(fDateLabel);
-                    statementDetailsPanel.Controls.Add(fDatePicker);
-
-                    Label fOfficeLabel = new Label();
-                    fOfficeLabel.Text = "Controlling DoD Office";
-                    fOfficeLabel.AutoSize = true;
-
-                    TextBox fOfficeBox = new TextBox();
-
-                    controllingText = fOfficeBox;
-
-                    sectionReqInfo.Add(fOfficeBox);
-
-                    fOfficeBox.TextChanged += (s, args) =>
-                    {
-                        UpdatePreviewChanges();
-                    };
-
-                    statementDetailsPanel.Controls.Add(fOfficeLabel);
-                    statementDetailsPanel.Controls.Add(fOfficeBox);
+                    AddDistributionStatementF();
                     break;
             }
 
@@ -851,38 +961,8 @@ namespace ReRight.UI
             //navigator.NavigateTo(new PreviewChanges(navigator, formattingInfo)); To implement when preview changes is ready.
         }
 
-        private void AddPOC()
-        {
-            //Made it's own panel to keep it from sticking to the bottom of the form
-            FlowLayoutPanel pocPanel = new FlowLayoutPanel();
-            pocPanel.FlowDirection = FlowDirection.LeftToRight;
-            pocPanel.AutoSize = true;
-            pocPanel.WrapContents = false;
-
-            Label pocLabel = new Label();
-            pocLabel.Text = "POC";
-            pocLabel.AutoSize = true;
-
-            TextBox pocBox = new TextBox();
-            pocBox.Width = 200;
-
-            pocBox.TextChanged += (sender, e) =>
-            {
-                UpdatePreviewChanges();
-            };
-
-            reqInfo.Add(pocBox);
-
-            pocPanel.Controls.Add(pocLabel);
-            pocPanel.Controls.Add(pocBox);
-
-            flowLayoutPanel2.Controls.Add(pocPanel);
-        }
-
         private void LoadTemplateButton_Click(object sender, EventArgs e)
         {
-            if (isLoadingTemplate) return;
-            isLoadingTemplate = true;
             SavedFormattingInformation data = new SavedFormattingInformation();
             OpenFileDialog openFileDialog = new OpenFileDialog()
             {
@@ -920,14 +1000,62 @@ namespace ReRight.UI
                         int value = Convert.ToInt32(data.LimitedDissemCategory);
                         SelectLimitedDissemination(value);
 
+                        
                         if (value == 3)
                         {
-                            // TODO - finish limited dissimination
+                            foreach (string orgs in data.OrganizationsAuthorized)
+                            {
+                                AddOrganizationAuthorized(orgs);
+                            }
+                           
+                        }
+
+                        if (value == 6)
+                        {
+                            foreach(CountryCode code in data.CountryCodes)
+                            {
+                                AddCountryCode(Convert.ToInt32(code));
+                            }
                         }
 
                     }
                     // Distribution Statement
+                    else if (data.DistributionStatementType != null)
+                    {
+                        int value = Convert.ToInt32(data.DistributionStatementType);
+                        AddDistributionStatement(value);
 
+                        //Clear StatementDetailsPanel to prevent duplication
+                        reasonText = null;
+                        determinationDate = null;
+                        controllingText = null;
+
+                        sectionReqInfo.RemoveAll(info => statementDetailsPanel.Contains(info));
+
+                        foreach (Control ctrl in statementDetailsPanel.Controls)
+                        {
+                            ctrl.Dispose();
+                        }
+
+                        statementDetailsPanel.Controls.Clear();
+                        // switch through values
+                        switch (value)
+                        {
+                            case 0:
+                                break;
+                            case 1:
+                            case 2:
+                            case 3:
+                            case 4:
+                                AddDistributionStatementB_E(data.DistributionReason, data.DateOfDetermination, data.ControllingDoDOffice);
+                                break;
+                            case 5:
+                                AddDistributionStatementF(data.DateOfDetermination, data.ControllingDoDOffice);
+                                break;
+                        }
+                    }
+                    // POC
+                    pocBox.Text = data.POC;
                 }
                 catch (JsonException ex)
                 {
@@ -942,7 +1070,6 @@ namespace ReRight.UI
                 }
 
             }
-            isLoadingTemplate = false;
         }
 
         private void SaveTemplateButton_Click(object sender, EventArgs e)
@@ -956,7 +1083,6 @@ namespace ReRight.UI
             {
                 json.SaveToPath(CollectFormattingData(), saveFile.FileName);
             }
-            isLoadingTemplate = false;
         }
     }
 }
