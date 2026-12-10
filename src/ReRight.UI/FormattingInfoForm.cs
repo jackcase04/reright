@@ -375,7 +375,7 @@ namespace ReRight.UI
             UiFactory.SetSelected(AddDisseminationButton, true);
             UiFactory.SetSelected(AddDistributionStatementButton, false);
 
-            //Clear previous storage
+            // Clear previous storage
             limitedCategoryBox = null;
             authorizedText.Clear();
             countryBox.Clear();
@@ -387,7 +387,7 @@ namespace ReRight.UI
             sectionFlowPanel.Controls.Clear();
             sectionReqInfo.Clear();
 
-            //The hint inside the dropdown replaces the separate label; starts with no selection
+            // The hint inside the dropdown replaces the separate label; starts with no selection
             MaterialComboBox categoryBox = UiFactory.Dropdown(typeof(LimitedDissemCategory), "Limited Dissemination Category");
 
             limitedCategoryBox = categoryBox;
@@ -395,7 +395,7 @@ namespace ReRight.UI
 
             disseminationDetailsPanel = UiFactory.Stack();
 
-            //Used to associate separate ComboBoxes with their own FlowLayoutPanel
+            // Used to associate separate ComboBoxes with their own FlowLayoutPanel
             categoryBox.Tag = disseminationDetailsPanel;
 
             sectionFlowPanel.Controls.Add(categoryBox);
@@ -407,6 +407,7 @@ namespace ReRight.UI
             categoryBox.SelectedIndex = index == -1 ? 0 : Math.Min(index, maxIndex);
 
             UpdatePreviewChanges();
+            categoryBox.Refresh();
         }
 
         private void AddOrganizationAuthorized(string text = null, int? insertAfterIndex = null)
@@ -500,7 +501,7 @@ namespace ReRight.UI
             }
 
             int maxIndex = newComboBox.Items.Count - 1;
-            newComboBox.SelectedIndex = index == -1 ? 0 : Math.Min(index, maxIndex);
+            newComboBox.SelectedIndex = index == -1 ? -1 : Math.Min(index, maxIndex);
 
             UpdatePreviewChanges();
         }
@@ -541,6 +542,7 @@ namespace ReRight.UI
             statementBox.SelectedIndex = index == -1 ? 0 : Math.Min(index, maxIndex);
 
             UpdatePreviewChanges();
+            statementBox.Refresh();
         }
 
         private void AddDistributionStatementB_E(string reason = null, DateTime? date = null, string dodOffice = null)
