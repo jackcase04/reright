@@ -24,7 +24,7 @@ namespace ReRight.Core.Services
             {
                     //No attachable Word instance found. Attempt to open Word.
                     word = new WordInterop.Application();
-                    word.Visible = true; //For testing only. Visibility should be set to true when specific document chosen.
+                    //word.Visible = true; //For testing only. Visibility should be set to true when specific document chosen.
                     Console.WriteLine("Error connecting: ", ce); 
             }
 

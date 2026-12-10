@@ -80,6 +80,7 @@ namespace ReRight.UI
                 page.TopLevel = false; //Required before a Form can be added to another control.
                 page.FormBorderStyle = FormBorderStyle.None;
                 page.Dock = DockStyle.Fill;
+                UiFactory.StylePage(page); //Theme background behind the page's cards and controls.
                 contentPanel.Controls.Add(page);
             }
 
