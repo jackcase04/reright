@@ -58,6 +58,12 @@ namespace ReRight.Core.Formatters
             ApplyFormatting(formattingInfo, saveDocument: false);
         }
 
+        public void ActivateDocument()
+        {
+            wordApp.Activate();
+            document.Activate();
+        }
+
         public void AcceptChanges()
         {
             if (document == null)

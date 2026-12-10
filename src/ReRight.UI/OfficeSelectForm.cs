@@ -58,8 +58,6 @@ namespace ReRight.UI
             try
             {
                 word = selector.ConnectToWord();
-                word.Visible = true;
-                // Open main form screen
                 navigator.NavigateTo(new DocSelectForm(navigator, word));
             }
             catch (Exception ex)
