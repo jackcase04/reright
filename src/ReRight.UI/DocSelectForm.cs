@@ -2,6 +2,7 @@ using ReRight.Core.Formatters;
 using ReRight.Core.Services;
 using ReRight.UI;
 using System;
+using System.Web.UI.Design;
 using System.Windows.Forms;
 using static MaterialSkin.MaterialSkinManager; 
 using WordInterop = Microsoft.Office.Interop.Word;
@@ -23,11 +24,13 @@ public class DocSelectForm : Form
     private const int FooterRow = 3;
 
     private readonly DocumentSelector documentSelector = new DocumentSelector();
+    private WordInterop.Application word;
 
     public DocSelectForm(INavigator navigator, WordInterop.Application word)
     {
       
         this.navigator = navigator;
+        this.word = word; 
         formatter = new WordCuiFormatter(word);
 
 
@@ -55,7 +58,7 @@ public class DocSelectForm : Form
     private void OpenDocumentBtn_Clicked(object sender, EventArgs e)
     {
 
-        documentSelector.OpenWordDocument(formatter);
+        documentSelector.OpenWordDocument(formatter, word);
         navigator.NavigateTo(new FormattingInfoForm(navigator));
 
     }

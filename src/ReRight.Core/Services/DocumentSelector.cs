@@ -1,12 +1,13 @@
 ﻿using ReRight.Core.Formatters;
 using System.Windows.Forms;
+using WordInterop = Microsoft.Office.Interop.Word;
 
 namespace ReRight.Core.Services
 {
     public class DocumentSelector
     {
 
-        public void OpenWordDocument(WordCuiFormatter formatter)
+        public void OpenWordDocument(WordCuiFormatter formatter, WordInterop.Application word)
         {
             
             //Open word document from file browser
@@ -15,6 +16,7 @@ namespace ReRight.Core.Services
             if (openFileDialog.ShowDialog() == DialogResult.OK)
             {
                 formatter.OpenDocument(openFileDialog.FileName);
+                word.Visible = true; 
 
             }
         }
