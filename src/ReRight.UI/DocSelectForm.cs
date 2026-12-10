@@ -57,9 +57,11 @@ public class DocSelectForm : Form
 
     private void OpenDocumentBtn_Clicked(object sender, EventArgs e)
     {
-
-        documentSelector.OpenWordDocument(formatter, word);
-        navigator.NavigateTo(new FormattingInfoForm(navigator));
+        string documentPath = documentSelector.OpenWordDocument(formatter, word);
+        if (!string.IsNullOrEmpty(documentPath))
+        {
+            navigator.NavigateTo(new FormattingInfoForm(navigator, formatter, documentPath));
+        }
 
     }
 

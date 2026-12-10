@@ -1,7 +1,16 @@
-﻿using MaterialSkin.Controls;
+using MaterialSkin.Controls;
+using ReRight.Core.Formatters;
 using ReRight.Core.Enums;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
+using System.Data;
+using System.Drawing;
+using System.Drawing.Text;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using SavedFormattingInformation = ReRight.Core.Models.FormattingInfo; 
 
@@ -19,6 +28,8 @@ namespace ReRight.UI
         private const int TitleRow = 0;
         private const int CardsRow = 1;
         private const int FooterRow = 2;
+        private readonly WordCuiFormatter formatter;
+        private readonly string documentPath;
 
         //Keeps track of required information
         private List<Control> reqInfo = new List<Control>();
@@ -36,12 +47,16 @@ namespace ReRight.UI
         private MaterialTextBox2 controllingText;
         private MaterialTextBox2 pocBox;
 
-    //Constructor
-    public FormattingInfoForm(INavigator navigator)
+        //Constructor
+        public FormattingInfoForm(INavigator navigator, WordCuiFormatter formatter, string documentPath)
         {
             InitializeComponent();
             this.navigator = navigator;
+            this.formatter = formatter;
+            this.documentPath = documentPath;
             Text = "ReRight | Formatting Information"; 
+            label1.Text = "Currently Editing: " + Path.GetFileName(documentPath);
+            FormClosed += FormattingInfoForm_FormClosed;
             ApplyStyles();
 
             //Portion marking card
@@ -67,6 +82,8 @@ namespace ReRight.UI
 
             //Preview changes button, need to rename
             previewButton.Enabled = false;
+            previewButton.Click += button6_Click;
+            comboBox1.SelectedIndexChanged += (sender, e) => UpdatePreviewChanges();
 
             AddPOC();
             BuildPageLayout();
@@ -497,7 +514,13 @@ namespace ReRight.UI
 
         private void CloseButton_Click(object sender, EventArgs e)
         {
+            formatter.DenyChanges();
             navigator.GoBack(); //Return to the document selection page.
+        }
+
+        private void FormattingInfoForm_FormClosed(object sender, FormClosedEventArgs e)
+        {
+            formatter.DenyChanges();
         }
 
         //Checks whether all information has been filled in
@@ -574,8 +597,18 @@ namespace ReRight.UI
         private void button6_Click(object sender, EventArgs e)
         {
             SavedFormattingInformation formattingInfo = CollectFormattingData();
- 
-            //navigator.NavigateTo(new PreviewChanges(navigator, formattingInfo)); To implement when preview changes is ready.
+            formatter.PreviewFormatting(formattingInfo);
+
+            navigator.NavigateTo(new PreviewChangesForm(
+                navigator,
+                Path.GetFileName(documentPath),
+                formatter.AcceptChanges,
+                () =>
+                {
+                    formatter.DenyChanges();
+                    formatter.OpenDocument(documentPath);
+                }));
+            formatter.ActivateDocument();
         }
 
         //Saves entered information into FormattingInfo to be passed on, can be accessed by others
