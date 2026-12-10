@@ -1,6 +1,8 @@
 using MaterialSkin.Controls;
 using ReRight.Core.Formatters;
 using ReRight.Core.Enums;
+using ReRight.Core.Models;
+using ReRight.Core.Services;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -10,9 +12,10 @@ using System.Drawing.Text;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using SavedFormattingInformation = ReRight.Core.Models.FormattingInfo; 
+using SavedFormattingInformation = ReRight.Core.Models.FormattingInfo;
 
 namespace ReRight.UI
 {
@@ -47,6 +50,14 @@ namespace ReRight.UI
         private MaterialTextBox2 controllingText;
         private MaterialTextBox2 pocBox;
 
+        /* private List<Control> acronymReq = new List<Control>();
+         private List<Control> dodReq = new List<Control>();
+         private List<Control> cuiReq = new List<Control>();
+         private List<Control> pocReq = new List<Control>();
+        */
+
+        JSONHandler json = new JSONHandler(); // Serializes and Unserializes JSON for saving and loading
+
         //Constructor
         public FormattingInfoForm(INavigator navigator, WordCuiFormatter formatter, string documentPath)
         {
@@ -54,7 +65,7 @@ namespace ReRight.UI
             this.navigator = navigator;
             this.formatter = formatter;
             this.documentPath = documentPath;
-            Text = "ReRight | Formatting Information"; 
+            Text = "ReRight | Formatting Information";
             label1.Text = "Currently Editing: " + Path.GetFileName(documentPath);
             FormClosed += FormattingInfoForm_FormClosed;
             ApplyStyles();
@@ -69,7 +80,7 @@ namespace ReRight.UI
             //Checkbox is visible but currently unusable
             MaterialCheckbox portionCheckBox = new MaterialCheckbox();
             portionCheckBox.Enabled = false;
-            portionCheckBox.Location = new System.Drawing.Point(UiFactory.CardWidth - UiFactory.CardPadding - 100, UiFactory.CardPadding); 
+            portionCheckBox.Location = new System.Drawing.Point(UiFactory.CardWidth - UiFactory.CardPadding - 100, UiFactory.CardPadding);
             portionMarkingPanel.Controls.Add(portionCheckBox);
 
             flowLayoutPanel2.Controls.Add(portionMarkingPanel);
@@ -88,6 +99,14 @@ namespace ReRight.UI
             AddPOC();
             BuildPageLayout();
 
+            comboBox1.SelectedIndexChanged += (s, e) =>
+            {
+                UpdatePreviewChanges();
+            };
+
+            UpdatePreviewChanges();
+
+            json.Set(CollectFormattingData());
         }
 
         private void BuildPageLayout()
@@ -106,7 +125,7 @@ namespace ReRight.UI
             flowLayoutPanel2.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             flowLayoutPanel2.FlowDirection = FlowDirection.TopDown;
             flowLayoutPanel2.WrapContents = false;
-            flowLayoutPanel2.Anchor = AnchorStyles.Top; 
+            flowLayoutPanel2.Anchor = AnchorStyles.Top;
             grid.Controls.Add(flowLayoutPanel2, 0, CardsRow);
 
             //"Quit formatting" and "Preview Changes" buttons
@@ -144,304 +163,125 @@ namespace ReRight.UI
             UiFactory.StylePrimary(previewButton);
         }
 
-        //Event Handlers
-        private void AddDisseminationButton_Click(object sender, EventArgs e)
+        //Saves entered information into FormattingInfo to be passed on, can be accessed by others
+        public SavedFormattingInformation CollectFormattingData()
         {
+            SavedFormattingInformation data = new SavedFormattingInformation();
+
+            data.Acronym = comboBox1.Text;
+            data.POC = pocBox.Text.Trim();
+
+            //office names
+            foreach (MaterialTextBox2 box in officeText)
+            {
+                data.OfficeSendingDoc.Add(box.Text.Trim());
+            }
+
+            //cui categories
+            foreach (ComboBox box in categoryBox)
+            {
+                if (box.SelectedIndex != -1)
+                {
+                    data.CuiCategories.Add((CuiCategory)box.SelectedItem);
+                }
+            }
+
+            //limited dissemination info
             if (activeButton == "Limited")
-                return;
+            {
+                if (limitedCategoryBox != null && limitedCategoryBox.SelectedIndex != -1)
+                {
+                    data.LimitedDissemCategory = (LimitedDissemCategory)limitedCategoryBox.SelectedItem;
 
-            activeButton = "Limited";
-            UiFactory.SetSelected(AddDisseminationButton, true);
-            UiFactory.SetSelected(AddDistributionStatementButton, false);
+                    if (data.LimitedDissemCategory == LimitedDissemCategory.DL_ONLY)
+                    {
+                        data.OrganizationsAuthorized = new List<string>(); //check if ok
 
-            //Clear previous storage
-            limitedCategoryBox = null;
+                        foreach (MaterialTextBox2 box in authorizedText)
+                        {
+                            data.OrganizationsAuthorized.Add(box.Text.Trim());
+                        }
+                    }
+
+                    if (data.LimitedDissemCategory == LimitedDissemCategory.REL_TO)
+                    {
+                        data.CountryCodes = new List<CountryCode>();
+
+                        foreach (ComboBox box in countryBox)
+                        {
+                            if (box.SelectedIndex != -1)
+                            {
+                                data.CountryCodes.Add((CountryCode)box.SelectedItem);
+                            }
+                        }
+                    }
+                }
+            }
+
+            //distribution info
+            else if (activeButton == "Distribution")
+            {
+                if (statementComboBox != null && statementComboBox.SelectedIndex != -1)
+                {
+                    data.DistributionStatementType = (DistributionStatementType)statementComboBox.SelectedItem;
+
+                    if (reasonText != null)
+                    {
+                        data.DistributionReason = reasonText.Text.Trim();
+                    }
+
+                    if (determinationDate != null)
+                    {
+                        data.DateOfDetermination = determinationDate.Value.Date;
+                    }
+
+                    if (controllingText != null)
+                    {
+                        data.ControllingDoDOffice = controllingText.Text.Trim();
+                    }
+                }
+            }
+
+            return data;
+        }
+
+        private void ClearStorage() // Clear all fields
+        {
+            // Clear dynamic control references
+            officeText.Clear();
+            categoryBox.Clear();
             authorizedText.Clear();
             countryBox.Clear();
+            reqInfo.Clear();
+            sectionReqInfo.Clear();
+
+            // Reset fields
+            limitedCategoryBox = null;
             statementComboBox = null;
             reasonText = null;
             determinationDate = null;
             controllingText = null;
+            activeButton = string.Empty;
+            pocBox.Text = string.Empty;
 
+            // Clear UI components
+            flowLayoutPanel3.Controls.Clear();
+            flowLayoutPanel4.Controls.Clear();
             sectionFlowPanel.Controls.Clear();
-            sectionReqInfo.Clear();
+            if (disseminationDetailsPanel != null)
+                disseminationDetailsPanel.Controls.Clear();
 
-            //The hint inside the dropdown replaces the separate label; starts with no selection
-            MaterialComboBox categoryBox = UiFactory.Dropdown(typeof(LimitedDissemCategory), "Limited Dissemination Category");
-
-            limitedCategoryBox = categoryBox;
-
-            sectionReqInfo.Add(categoryBox);
-
-            disseminationDetailsPanel = UiFactory.Stack();
-
-            //Used to associate separate ComboBoxes with their own FlowLayoutPanel
-            categoryBox.Tag = disseminationDetailsPanel;
-
-            sectionFlowPanel.Controls.Add(categoryBox);
-            sectionFlowPanel.Controls.Add(disseminationDetailsPanel);
-
-            categoryBox.SelectedIndexChanged += CategoryBox_SelectedIndexChanged;
-
+            // Reset main panel states
             UpdatePreviewChanges();
         }
 
-        private void CategoryBox_SelectedIndexChanged(object sender, EventArgs e)
+        private void AddOfficeNameBox(string text = null)
         {
-            //Useful when multiple ComboBoxes use the same event handler, allows you to access a ComboBox without needing to write new event
-            ComboBox categoryBox = (ComboBox)sender;
-
-            //ComboBoxes won't be mixed up
-            FlowLayoutPanel detailsPanel = (FlowLayoutPanel)categoryBox.Tag;
-
-            //Clears previously entered information
-            sectionReqInfo.Clear();
-            sectionReqInfo.Add(categoryBox);
-            authorizedText.Clear();
-            countryBox.Clear();
-            detailsPanel.Controls.Clear();
-
-            LimitedDissemCategory selectedCategory = (LimitedDissemCategory)categoryBox.SelectedItem;
-
-            switch (selectedCategory)
-            {
-                case LimitedDissemCategory.DL_ONLY:
-
-                    MaterialLabel newLabel = UiFactory.FieldLabel("Organizations/Individuals Authorized");
-                    MaterialButton newButton = UiFactory.AddBtn(null);
-
-                    detailsPanel.Controls.Add(newLabel);
-                    detailsPanel.Controls.Add(newButton);
-
-                    newButton.Click += (s, args) =>
-                    {
-                        FlowLayoutPanel namePanel = UiFactory.InputRow();
-                        MaterialTextBox2 newTextBox = UiFactory.TextField("Name");
-
-                        authorizedText.Add(newTextBox);
-
-                        sectionReqInfo.Add(newTextBox);
-
-                        newTextBox.TextChanged += (s2, args2) =>
-                        {
-                            UpdatePreviewChanges();
-                        };
-
-                        MaterialButton xButton = UiFactory.RemoveBtn(null);
-
-                        xButton.Click += (s2, args2) =>
-                        {
-                            authorizedText.Remove(newTextBox);
-                            sectionReqInfo.Remove(newTextBox);
-
-                            detailsPanel.Controls.Remove(namePanel);
-                            namePanel.Dispose();
-
-                            UpdatePreviewChanges();
-                        };
-
-                        namePanel.Controls.Add(newTextBox);
-                        namePanel.Controls.Add(xButton);
-
-                        detailsPanel.Controls.Add(namePanel);
-
-                        //Places Name information directly below Authorized
-                        detailsPanel.Controls.SetChildIndex(namePanel, detailsPanel.Controls.GetChildIndex(newButton) + 1);
-
-                        UpdatePreviewChanges();
-                    };
-
-                    break;
-
-                case LimitedDissemCategory.REL_TO:
-
-                    MaterialLabel newLabel2 = UiFactory.FieldLabel("Countries Released To");
-                    MaterialButton newButton2 = UiFactory.AddBtn(null);
-
-                    //Add to panel
-                    detailsPanel.Controls.Add(newLabel2);
-                    detailsPanel.Controls.Add(newButton2);
-
-                    newButton2.Click += (s, args) =>
-                    {
-                        FlowLayoutPanel countryPanel = UiFactory.InputRow();
-                        MaterialComboBox newComboBox = UiFactory.Dropdown(typeof(CountryCode), "Country Code");
-
-                        countryBox.Add(newComboBox);
-
-                        sectionReqInfo.Add(newComboBox);
-
-                        newComboBox.SelectedIndexChanged += (s2, args2) =>
-                        {
-                            UpdatePreviewChanges();
-                        };
-
-                        MaterialButton ridButton = UiFactory.RemoveBtn(null);
-
-                        ridButton.Click += (s2, args2) =>
-                        {
-                            countryBox.Remove(newComboBox);
-                            sectionReqInfo.Remove(newComboBox);
-
-                            detailsPanel.Controls.Remove(countryPanel);
-                            countryPanel.Dispose();
-
-                            UpdatePreviewChanges();
-                        };
-
-                        countryPanel.Controls.Add(newComboBox);
-                        countryPanel.Controls.Add(ridButton);
-
-                        detailsPanel.Controls.Add(countryPanel);
-
-                        //Places Country Codes directly below Countries
-                        detailsPanel.Controls.SetChildIndex(countryPanel, detailsPanel.Controls.GetChildIndex(newButton2) + 1);
-
-                        UpdatePreviewChanges();
-                    };
-                    break;
-
-                default:
-                    break;
-            }
-
-            UpdatePreviewChanges();
-        }
-
-        private void AddDistributionStatementButton_Click(object sender, EventArgs e)
-        {
-            if (activeButton == "Distribution")
-                return;
-
-            activeButton = "Distribution";
-            UiFactory.SetSelected(AddDistributionStatementButton, true);
-            UiFactory.SetSelected(AddDisseminationButton, false);
-
-            //Clear previous storage
-            limitedCategoryBox = null;
-            authorizedText.Clear();
-            countryBox.Clear();
-            statementComboBox = null;
-            reasonText = null;
-            determinationDate = null;
-            controllingText = null;
-
-            sectionFlowPanel.Controls.Clear();
-            sectionReqInfo.Clear();
-
-            MaterialComboBox statementBox = UiFactory.Dropdown(typeof(DistributionStatementType), "Distribution Statement Type");
-
-            statementComboBox = statementBox;
-
-            sectionReqInfo.Add(statementBox);
-
-            sectionFlowPanel.Controls.Add(statementBox);
-
-            statementDetailsPanel = UiFactory.Stack();
-
-            sectionFlowPanel.Controls.Add(statementDetailsPanel);
-
-            statementBox.SelectedIndexChanged += StatementBox_SelectedIndexChanged;
-
-            UpdatePreviewChanges();
-        }
-
-        private void StatementBox_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            reasonText = null;
-            determinationDate = null;
-            controllingText = null;
-
-            //Removes only necessary information
-            sectionReqInfo.RemoveAll(info => statementDetailsPanel.Contains(info));
-            statementDetailsPanel.Controls.Clear();
-
-            ComboBox statementBox = (ComboBox)sender;
-            DistributionStatementType selectedStatement = (DistributionStatementType)statementBox.SelectedItem;
-
-            switch (selectedStatement)
-            {
-                case DistributionStatementType.A:
-                    break;
-                case DistributionStatementType.B:
-                case DistributionStatementType.C:
-                case DistributionStatementType.D:
-                case DistributionStatementType.E:
-
-                    MaterialTextBox2 nameBox = UiFactory.TextField("Reason");
-
-
-                    reasonText = nameBox;
-
-                    sectionReqInfo.Add(nameBox);
-
-                    nameBox.TextChanged += (s, args) =>
-                    {
-                        UpdatePreviewChanges();
-                    };
-
-                    statementDetailsPanel.Controls.Add(nameBox);
-
-                    MaterialLabel dateLabel = UiFactory.FieldLabel("Date of Determination");
-                    DateTimePicker datePicker = UiFactory.DateField();
-
-                    determinationDate = datePicker;
-
-                    statementDetailsPanel.Controls.Add(dateLabel);
-                    statementDetailsPanel.Controls.Add(datePicker);
-
-                    MaterialTextBox2 controllingBox = UiFactory.TextField("Controlling DoD Office");
-
-
-                    controllingText = controllingBox;
-
-                    sectionReqInfo.Add(controllingBox);
-
-                    controllingBox.TextChanged += (s, args) =>
-                    {
-                        UpdatePreviewChanges();
-                    };
-
-                    statementDetailsPanel.Controls.Add(controllingBox);
-
-                    break;
-                case DistributionStatementType.F:
-
-                    MaterialLabel fDateLabel = UiFactory.FieldLabel("Date of Determination");
-                    DateTimePicker fDatePicker = UiFactory.DateField();
-
-                    determinationDate = fDatePicker;
-
-                    statementDetailsPanel.Controls.Add(fDateLabel);
-                    statementDetailsPanel.Controls.Add(fDatePicker);
-
-                    MaterialTextBox2 fOfficeBox = UiFactory.TextField("Controlling DoD Office");
-
-                    controllingText = fOfficeBox;
-
-                    sectionReqInfo.Add(fOfficeBox);
-
-                    fOfficeBox.TextChanged += (s, args) =>
-                    {
-                        UpdatePreviewChanges();
-                    };
-
-                    statementDetailsPanel.Controls.Add(fOfficeBox);
-                    break;
-            }
-
-            UpdatePreviewChanges();
-        }
-
-        private void AddOfficeButton_Click(object sender, EventArgs e)
-        {
-
             FlowLayoutPanel namePanel = UiFactory.InputRow();
             MaterialTextBox2 nameBox = UiFactory.TextField("Office Name");
-
+            nameBox.Text = text;
 
             officeText.Add(nameBox);
-
             reqInfo.Add(nameBox);
 
             nameBox.TextChanged += (s, args) =>
@@ -470,13 +310,12 @@ namespace ReRight.UI
             UpdatePreviewChanges();
         }
 
-        private void AddCategoryButton_Click(object sender, EventArgs e)
+        private void AddCategoryBox(int index = -1)
         {
             FlowLayoutPanel catPanel = UiFactory.InputRow();
             MaterialComboBox catBox = UiFactory.Dropdown(typeof(CuiCategory), "Category");
 
             categoryBox.Add(catBox);
-
             reqInfo.Add(catBox);
 
             catBox.SelectedIndexChanged += (s, args) =>
@@ -506,10 +345,406 @@ namespace ReRight.UI
             catPanel.Controls.Add(ridButton);
 
             flowLayoutPanel4.Controls.Add(catPanel);
-
             flowLayoutPanel4.Visible = true;
 
+            int maxIndex = catBox.Items.Count - 1;
+            catBox.SelectedIndex = index == -1 ? -1 : Math.Min(index, maxIndex);
+
             UpdatePreviewChanges();
+        }
+
+        private IEnumerable<Control> GetAllControls(Control root)
+        {
+            foreach (Control control in root.Controls)
+            {
+                yield return control;
+
+                foreach (Control child in GetAllControls(control))
+                {
+                    yield return child;
+                }
+            }
+        }
+
+        private void SelectLimitedDissemination(int index = -1)
+        {
+            if (activeButton == "Limited")
+                return;
+
+            activeButton = "Limited";
+            UiFactory.SetSelected(AddDisseminationButton, true);
+            UiFactory.SetSelected(AddDistributionStatementButton, false);
+
+            //Clear previous storage
+            limitedCategoryBox = null;
+            authorizedText.Clear();
+            countryBox.Clear();
+            statementComboBox = null;
+            reasonText = null;
+            determinationDate = null;
+            controllingText = null;
+
+            sectionFlowPanel.Controls.Clear();
+            sectionReqInfo.Clear();
+
+            //The hint inside the dropdown replaces the separate label; starts with no selection
+            MaterialComboBox categoryBox = UiFactory.Dropdown(typeof(LimitedDissemCategory), "Limited Dissemination Category");
+
+            limitedCategoryBox = categoryBox;
+            sectionReqInfo.Add(categoryBox);
+
+            disseminationDetailsPanel = UiFactory.Stack();
+
+            //Used to associate separate ComboBoxes with their own FlowLayoutPanel
+            categoryBox.Tag = disseminationDetailsPanel;
+
+            sectionFlowPanel.Controls.Add(categoryBox);
+            sectionFlowPanel.Controls.Add(disseminationDetailsPanel);
+
+            categoryBox.SelectedIndexChanged += CategoryBox_SelectedIndexChanged;
+
+            int maxIndex = categoryBox.Items.Count - 1;
+            categoryBox.SelectedIndex = index == -1 ? 0 : Math.Min(index, maxIndex);
+
+            UpdatePreviewChanges();
+        }
+
+        private void AddOrganizationAuthorized(string text = null, int? insertAfterIndex = null)
+        {
+            ComboBox categoryBox = GetAllControls(this)
+                .OfType<ComboBox>()
+                .FirstOrDefault(cb => cb.Tag is FlowLayoutPanel);
+
+            FlowLayoutPanel detailsPanel = categoryBox?.Tag as FlowLayoutPanel;
+            if (detailsPanel == null) return;
+
+            FlowLayoutPanel namePanel = UiFactory.InputRow();
+            MaterialTextBox2 newTextBox = UiFactory.TextField("Name");
+            newTextBox.Text = text;
+
+            authorizedText.Add(newTextBox);
+            sectionReqInfo.Add(newTextBox);
+
+            newTextBox.TextChanged += (s2, args2) =>
+            {
+                UpdatePreviewChanges();
+            };
+
+            MaterialButton xButton = UiFactory.RemoveBtn(null);
+
+            xButton.Click += (s2, args2) =>
+            {
+                authorizedText.Remove(newTextBox);
+                sectionReqInfo.Remove(newTextBox);
+
+                detailsPanel.Controls.Remove(namePanel);
+                namePanel.Dispose();
+
+                UpdatePreviewChanges();
+            };
+
+            namePanel.Controls.Add(newTextBox);
+            namePanel.Controls.Add(xButton);
+
+            detailsPanel.Controls.Add(namePanel);
+
+            if (insertAfterIndex.HasValue)
+            {
+                detailsPanel.Controls.SetChildIndex(namePanel, insertAfterIndex.Value);
+            }
+
+            UpdatePreviewChanges();
+        }
+
+        private void AddCountryCode(int index = -1, int? insertAfterIndex = null)
+        {
+            ComboBox categoryBox = GetAllControls(this)
+                .OfType<ComboBox>()
+                .FirstOrDefault(cb => cb.Tag is FlowLayoutPanel);
+
+            FlowLayoutPanel detailsPanel = categoryBox?.Tag as FlowLayoutPanel;
+            if (detailsPanel == null) return;
+
+            FlowLayoutPanel countryPanel = UiFactory.InputRow();
+            MaterialComboBox newComboBox = UiFactory.Dropdown(typeof(CountryCode), "Country Code");
+
+            countryBox.Add(newComboBox);
+            sectionReqInfo.Add(newComboBox);
+
+            newComboBox.SelectedIndexChanged += (s2, args2) =>
+            {
+                UpdatePreviewChanges();
+            };
+
+            MaterialButton ridButton = UiFactory.RemoveBtn(null);
+
+            ridButton.Click += (s2, args2) =>
+            {
+                countryBox.Remove(newComboBox);
+                sectionReqInfo.Remove(newComboBox);
+
+                detailsPanel.Controls.Remove(countryPanel);
+                countryPanel.Dispose();
+
+                UpdatePreviewChanges();
+            };
+
+            countryPanel.Controls.Add(newComboBox);
+            countryPanel.Controls.Add(ridButton);
+
+            detailsPanel.Controls.Add(countryPanel);
+
+            if (insertAfterIndex.HasValue)
+            {
+                detailsPanel.Controls.SetChildIndex(countryPanel, insertAfterIndex.Value);
+            }
+
+            int maxIndex = newComboBox.Items.Count - 1;
+            newComboBox.SelectedIndex = index == -1 ? 0 : Math.Min(index, maxIndex);
+
+            UpdatePreviewChanges();
+        }
+
+        private void AddDistributionStatement(int index = -1)
+        {
+            if (activeButton == "Distribution")
+                return;
+
+            activeButton = "Distribution";
+            UiFactory.SetSelected(AddDistributionStatementButton, true);
+            UiFactory.SetSelected(AddDisseminationButton, false);
+
+            //Clear previous storage
+            limitedCategoryBox = null;
+            authorizedText.Clear();
+            countryBox.Clear();
+            statementComboBox = null;
+            reasonText = null;
+            determinationDate = null;
+            controllingText = null;
+
+            sectionFlowPanel.Controls.Clear();
+            sectionReqInfo.Clear();
+
+            MaterialComboBox statementBox = UiFactory.Dropdown(typeof(DistributionStatementType), "Distribution Statement Type");
+
+            statementComboBox = statementBox;
+            sectionReqInfo.Add(statementBox);
+            sectionFlowPanel.Controls.Add(statementBox);
+
+            statementDetailsPanel = UiFactory.Stack();
+            sectionFlowPanel.Controls.Add(statementDetailsPanel);
+
+            statementBox.SelectedIndexChanged += StatementBox_SelectedIndexChanged;
+
+            int maxIndex = statementBox.Items.Count - 1;
+            statementBox.SelectedIndex = index == -1 ? 0 : Math.Min(index, maxIndex);
+
+            UpdatePreviewChanges();
+        }
+
+        private void AddDistributionStatementB_E(string reason = null, DateTime? date = null, string dodOffice = null)
+        {
+            MaterialTextBox2 nameBox = UiFactory.TextField("Reason");
+            nameBox.Text = reason;
+
+            reasonText = nameBox;
+            sectionReqInfo.Add(nameBox);
+
+            nameBox.TextChanged += (s, args) =>
+            {
+                UpdatePreviewChanges();
+            };
+
+            statementDetailsPanel.Controls.Add(nameBox);
+
+            MaterialLabel dateLabel = UiFactory.FieldLabel("Date of Determination");
+            DateTimePicker datePicker = UiFactory.DateField();
+            datePicker.Value = date ?? DateTime.Today;
+
+            determinationDate = datePicker;
+
+            statementDetailsPanel.Controls.Add(dateLabel);
+            statementDetailsPanel.Controls.Add(datePicker);
+
+            MaterialTextBox2 controllingBox = UiFactory.TextField("Controlling DoD Office");
+            controllingBox.Text = dodOffice;
+
+            controllingText = controllingBox;
+            sectionReqInfo.Add(controllingBox);
+
+            controllingBox.TextChanged += (s, args) =>
+            {
+                UpdatePreviewChanges();
+            };
+
+            statementDetailsPanel.Controls.Add(controllingBox);
+        }
+
+        private void AddDistributionStatementF(DateTime? date = null, string dodOffice = null)
+        {
+            MaterialLabel fDateLabel = UiFactory.FieldLabel("Date of Determination");
+            DateTimePicker fDatePicker = UiFactory.DateField();
+            fDatePicker.Value = date ?? DateTime.Today;
+
+            determinationDate = fDatePicker;
+
+            statementDetailsPanel.Controls.Add(fDateLabel);
+            statementDetailsPanel.Controls.Add(fDatePicker);
+
+            MaterialTextBox2 fOfficeBox = UiFactory.TextField("Controlling DoD Office");
+            fOfficeBox.Text = dodOffice;
+
+            controllingText = fOfficeBox;
+            sectionReqInfo.Add(fOfficeBox);
+
+            fOfficeBox.TextChanged += (s, args) =>
+            {
+                UpdatePreviewChanges();
+            };
+
+            statementDetailsPanel.Controls.Add(fOfficeBox);
+        }
+
+        private void AddPOC()
+        {
+            //Its own card, laid out like the Acronym card: title on the left, field on the right
+            MaterialCard pocPanel = UiFactory.SectionCard();
+
+            MaterialLabel pocLabel = UiFactory.SectionTitle("POC");
+            pocLabel.Location = new System.Drawing.Point(UiFactory.CardPadding, 22);
+
+            //Assigns the field (not a new local variable), so CollectFormattingData can read it
+            pocBox = UiFactory.TextField("Point of contact");
+            pocBox.Location = new System.Drawing.Point(UiFactory.CardWidth - UiFactory.CardPadding - pocBox.Width, UiFactory.CardPadding);
+
+            pocBox.TextChanged += (sender, e) =>
+            {
+                UpdatePreviewChanges();
+            };
+
+            reqInfo.Add(pocBox);
+            pocPanel.Controls.Add(pocLabel);
+            pocPanel.Controls.Add(pocBox);
+
+            flowLayoutPanel2.Controls.Add(pocPanel);
+        }
+
+        private void SaveTemplate()
+        {
+            SaveFileDialog saveFile = new SaveFileDialog()
+            {
+                Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
+            };
+
+            if (saveFile.ShowDialog() == DialogResult.OK)
+            {
+                json.SaveToPath(CollectFormattingData(), saveFile.FileName);
+            }
+        }
+
+        /*****************************
+        - Event Handlers
+        - **************************/
+
+        private void AddDisseminationButton_Click(object sender, EventArgs e)
+        {
+            SelectLimitedDissemination();
+        }
+
+        private void CategoryBox_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            ComboBox categoryBox = (ComboBox)sender;
+            FlowLayoutPanel detailsPanel = (FlowLayoutPanel)categoryBox.Tag;
+
+            sectionReqInfo.Clear();
+            sectionReqInfo.Add(categoryBox);
+            authorizedText.Clear();
+            countryBox.Clear();
+            detailsPanel.Controls.Clear();
+
+            LimitedDissemCategory selectedCategory = (LimitedDissemCategory)categoryBox.SelectedItem;
+
+            switch (selectedCategory)
+            {
+                case LimitedDissemCategory.DL_ONLY:
+                    MaterialLabel newLabel = UiFactory.FieldLabel("Organizations/Individuals Authorized");
+                    MaterialButton newButton = UiFactory.AddBtn(null);
+
+                    detailsPanel.Controls.Add(newLabel);
+                    detailsPanel.Controls.Add(newButton);
+
+                    newButton.Click += (s, args) =>
+                    {
+                        AddOrganizationAuthorized(insertAfterIndex: detailsPanel.Controls.GetChildIndex(newButton) + 1);
+                    };
+
+                    break;
+
+                case LimitedDissemCategory.REL_TO:
+                    MaterialLabel newLabel2 = UiFactory.FieldLabel("Countries Released To");
+                    MaterialButton newButton2 = UiFactory.AddBtn(null);
+
+                    detailsPanel.Controls.Add(newLabel2);
+                    detailsPanel.Controls.Add(newButton2);
+
+                    newButton2.Click += (s, args) =>
+                    {
+                        AddCountryCode(insertAfterIndex: detailsPanel.Controls.GetChildIndex(newButton2) + 1);
+                    };
+                    break;
+
+                default:
+                    break;
+            }
+
+            UpdatePreviewChanges();
+        }
+
+        private void AddDistributionStatementButton_Click(object sender, EventArgs e)
+        {
+            AddDistributionStatement();
+        }
+
+        private void StatementBox_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            reasonText = null;
+            determinationDate = null;
+            controllingText = null;
+
+            //Removes only necessary information
+            sectionReqInfo.RemoveAll(info => statementDetailsPanel.Contains(info));
+            statementDetailsPanel.Controls.Clear();
+
+            ComboBox statementBox = (ComboBox)sender;
+            DistributionStatementType selectedStatement = (DistributionStatementType)statementBox.SelectedItem;
+
+            switch (selectedStatement)
+            {
+                case DistributionStatementType.A:
+                    break;
+                case DistributionStatementType.B:
+                case DistributionStatementType.C:
+                case DistributionStatementType.D:
+                case DistributionStatementType.E:
+                    AddDistributionStatementB_E();
+                    break;
+                case DistributionStatementType.F:
+                    AddDistributionStatementF();
+                    break;
+            }
+
+            UpdatePreviewChanges();
+        }
+
+        private void AddOfficeButton_Click(object sender, EventArgs e)
+        {
+            AddOfficeNameBox();
+        }
+
+        private void AddCategoryButton_Click(object sender, EventArgs e)
+        {
+            AddCategoryBox();
         }
 
         private void CloseButton_Click(object sender, EventArgs e)
@@ -568,14 +803,12 @@ namespace ReRight.UI
                     {
                         sectionSelected = authorizedText.Count > 0;
                     }
-
                     else if ((LimitedDissemCategory)limitedCategoryBox.SelectedItem == LimitedDissemCategory.REL_TO)
                     {
                         sectionSelected = countryBox.Count > 0;
                     }
                 }
             }
-
             else if (activeButton == "Distribution")
             {
                 sectionSelected = statementComboBox != null && statementComboBox.SelectedIndex != -1;
@@ -590,8 +823,6 @@ namespace ReRight.UI
                 previewButton.Enabled = false;
             }
         }
-
-
 
         //Theoretically, when Preview Changes is picked, let user preview changes
         private void button6_Click(object sender, EventArgs e)
@@ -611,113 +842,159 @@ namespace ReRight.UI
             formatter.ActivateDocument();
         }
 
-        //Saves entered information into FormattingInfo to be passed on, can be accessed by others
-        public SavedFormattingInformation CollectFormattingData()
+        private void LoadTemplateButton_Click(object sender, EventArgs e)
         {
             SavedFormattingInformation data = new SavedFormattingInformation();
-
-            data.Acronym = comboBox1.Text;
-            data.POC = pocBox.Text.Trim();
-
-            //office names
-            foreach (MaterialTextBox2 box in officeText)
+            OpenFileDialog openFileDialog = new OpenFileDialog()
             {
-                data.OfficeSendingDoc.Add(box.Text.Trim());
-            }
+                Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
+                Multiselect = false // prevent multiple file selections
+            };
 
-            //cui categories
-            foreach (ComboBox box in categoryBox)
+            if (openFileDialog.ShowDialog() == DialogResult.OK)
             {
-                if(box.SelectedIndex != -1)
+                // Check if current formatting info is saved (if it is saved in a file it would be in json.formattingInfo and it would be equal to CollectFormattingData())
+                SavedFormattingInformation savedOnFile = json.Get();
+                SavedFormattingInformation current = CollectFormattingData();
+                if (!current.Equals(savedOnFile))
                 {
-                    data.CuiCategories.Add((CuiCategory)box.SelectedItem);
-                }
-            }
+                    DialogResult SaveDataAnswer = MessageBox.Show(
+                        "Your information is not saved, would you like to save it?",
+                        "Unsaved Info",
+                        MessageBoxButtons.YesNoCancel,
+                        MessageBoxIcon.Information
+                    );
 
-            //limited dissemination info
-            if (activeButton == "Limited")
-            {
-                if (limitedCategoryBox != null && limitedCategoryBox.SelectedIndex != -1)
-                {
-                    data.LimitedDissemCategory = (LimitedDissemCategory)limitedCategoryBox.SelectedItem;
-
-                    if (data.LimitedDissemCategory == LimitedDissemCategory.DL_ONLY)
+                    if (SaveDataAnswer == DialogResult.Yes)
                     {
-                        data.OrganizationsAuthorized = new List<string>(); //check if ok
+                        SaveTemplate();
+                    }
+                    else if (SaveDataAnswer == DialogResult.Cancel)
+                    {
+                        return;
+                    }
+                }
 
-                        foreach (MaterialTextBox2 box in authorizedText)
-                        {
-                            data.OrganizationsAuthorized.Add(box.Text.Trim());
-                        }
+                try
+                {
+                    data = json.LoadFromPath(openFileDialog.FileName);
+
+                    //Clear Form
+                    ClearStorage();
+
+                    // Load Template into Form Text Locations
+                    // Acronym
+                    comboBox1.Text = data.Acronym;
+
+                    // Office Sending Doc
+                    foreach (string doc in data.OfficeSendingDoc)
+                    {
+                        AddOfficeNameBox(doc);
                     }
 
-                    if (data.LimitedDissemCategory == LimitedDissemCategory.REL_TO)
+                    // CUI Categories
+                    foreach (Enum category in data.CuiCategories)
                     {
-                        data.CountryCodes = new List<CountryCode>();
+                        int value = Convert.ToInt32(category);
+                        AddCategoryBox(value);
+                    }
 
-                        foreach (ComboBox box in countryBox)
+                    // Limited Dissemination
+                    if (data.LimitedDissemCategory != null)
+                    {
+                        int value = Convert.ToInt32(data.LimitedDissemCategory);
+                        SelectLimitedDissemination(value);
+
+                        if (value == 3)
                         {
-                            if (box.SelectedIndex != -1)
+                            foreach (string orgs in data.OrganizationsAuthorized)
                             {
-                                data.CountryCodes.Add((CountryCode)box.SelectedItem);
+                                AddOrganizationAuthorized(orgs);
+                            }
+                        }
+
+                        if (value == 6)
+                        {
+                            foreach (CountryCode code in data.CountryCodes)
+                            {
+                                AddCountryCode(Convert.ToInt32(code));
                             }
                         }
                     }
-                }
-            }
+                    // Distribution Statement
+                    else if (data.DistributionStatementType != null)
+                    {
+                        int value = Convert.ToInt32(data.DistributionStatementType);
+                        AddDistributionStatement(value);
 
-            //distribution info
-            else if (activeButton == "Distribution")
-            {
-                if (statementComboBox != null && statementComboBox.SelectedIndex != -1)
+                        //Clear StatementDetailsPanel to prevent duplication
+                        reasonText = null;
+                        determinationDate = null;
+                        controllingText = null;
+
+                        sectionReqInfo.RemoveAll(info => statementDetailsPanel.Contains(info));
+
+                        foreach (Control ctrl in statementDetailsPanel.Controls)
+                        {
+                            ctrl.Dispose();
+                        }
+
+                        statementDetailsPanel.Controls.Clear();
+
+                        // switch through values
+                        switch (value)
+                        {
+                            case 0:
+                                break;
+                            case 1:
+                            case 2:
+                            case 3:
+                            case 4:
+                                AddDistributionStatementB_E(data.DistributionReason, data.DateOfDetermination, data.ControllingDoDOffice);
+                                break;
+                            case 5:
+                                AddDistributionStatementF(data.DateOfDetermination, data.ControllingDoDOffice);
+                                break;
+                        }
+                    }
+
+                    // POC
+                    pocBox.Text = data.POC;
+                }
+                catch (JsonException ex)
                 {
-                    data.DistributionStatementType = (DistributionStatementType)statementComboBox.SelectedItem;
-    
-                    if (reasonText != null)
-                    {
-                        data.DistributionReason = reasonText.Text.Trim();
-                    }
-
-                    if (determinationDate != null)
-                    {
-                        data.DateOfDetermination = determinationDate.Value.Date;
-                    }
-
-                    if (controllingText != null)
-                    {
-                        data.ControllingDoDOffice = controllingText.Text.Trim();
-                    }
+                    MessageBox.Show(
+                        $"An error occurred while processing the data:\n\n{ex.Message}",
+                        "Deserialization Error",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error
+                    );
                 }
             }
+        }
 
-            return data;
+        private void SaveTemplateButton_Click(object sender, EventArgs e)
+        {
+            SaveTemplate();
+        }
+
+
+
+
+
+        private void label1_Click(object sender, EventArgs e)
+        {
 
         }
 
-        private void AddPOC() 
+        private void previewButton_Click(object sender, EventArgs e)
         {
-            //Its own card, laid out like the Acronym card: title on the left, field on the right
-            MaterialCard pocPanel = UiFactory.SectionCard();
 
-            MaterialLabel pocLabel = UiFactory.SectionTitle("POC");
-            pocLabel.Location = new System.Drawing.Point(UiFactory.CardPadding, 22);
+        }
 
-            //Assigns the field (not a new local variable), so CollectFormattingData can read it
-            pocBox = UiFactory.TextField("Point of contact");
-            pocBox.Location = new System.Drawing.Point(UiFactory.CardWidth - UiFactory.CardPadding - pocBox.Width, UiFactory.CardPadding);
+        private void flowLayoutPanel2_Paint(object sender, PaintEventArgs e)
+        {
 
-            pocBox.TextChanged += (sender, e) =>
-            {
-                UpdatePreviewChanges();
-            };
-
-            reqInfo.Add(pocBox);
-
-            pocPanel.Controls.Add(pocLabel);
-            pocPanel.Controls.Add(pocBox);
-
-            flowLayoutPanel2.Controls.Add(pocPanel);
         }
     }
-    
 }

@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using ReRight.Core.Enums;
 using ReRight.Core.Models;
+using ReRight.Core.Services;
 using Word = Microsoft.Office.Interop.Word;
 
 namespace ReRight.Core.Formatters
@@ -14,11 +15,18 @@ namespace ReRight.Core.Formatters
         private const float DesignationBlockPaddingPoints = 12f;
 
         private readonly Word.Application wordApp;
+        private readonly JSONHandler jsonHandler;
         private Word.Document document;
 
         public WordCuiFormatter(Word.Application wordApp)
+            : this(wordApp, new JSONHandler())
+        {
+        }
+
+        public WordCuiFormatter(Word.Application wordApp, JSONHandler jsonHandler)
         {
             this.wordApp = wordApp ?? throw new ArgumentNullException(nameof(wordApp));
+            this.jsonHandler = jsonHandler ?? throw new ArgumentNullException(nameof(jsonHandler));
         }
 
         public void OpenDocument(string path)
@@ -42,18 +50,49 @@ namespace ReRight.Core.Formatters
             document = wordApp.Documents.Open(fullPath);
         }
 
+        public void ApplyFormattingFromFile(string templatePath)
+        {
+            if (string.IsNullOrWhiteSpace(templatePath))
+            {
+                throw new ArgumentException("A template file path is required.", nameof(templatePath));
+            }
+
+            FormattingInfo loadedInfo = jsonHandler.LoadFromPath(templatePath);
+            ApplyFormatting(loadedInfo);
+        }
+
         public void ApplyFormatting(string json)
         {
-            ApplyFormatting(FormattingInfo.FromJson(json));
+            if (string.IsNullOrWhiteSpace(json))
+            {
+                ApplyFormatting(new FormattingInfo());
+                return;
+            }
+
+            string tempFilePath = Path.GetTempFileName();
+            try
+            {
+                File.WriteAllText(tempFilePath, json);
+                ApplyFormatting(jsonHandler.LoadFromPath(tempFilePath));
+            }
+            finally
+            {
+                if (File.Exists(tempFilePath))
+                {
+                    File.Delete(tempFilePath);
+                }
+            }
         }
 
         public void ApplyFormatting(FormattingInfo formattingInfo)
         {
+            jsonHandler.Set(formattingInfo ?? new FormattingInfo());
             ApplyFormatting(formattingInfo, saveDocument: true);
         }
 
         public void PreviewFormatting(FormattingInfo formattingInfo)
         {
+            jsonHandler.Set(formattingInfo ?? new FormattingInfo());
             // Preview leaves the document open and unsaved so the caller can accept or deny the changes.
             ApplyFormatting(formattingInfo, saveDocument: false);
         }
@@ -299,6 +338,5 @@ namespace ReRight.Core.Formatters
                 lines.Add(label + ": " + value.Trim());
             }
         }
-
     }
 }
